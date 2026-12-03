@@ -523,6 +523,50 @@
         }
 
         let parcialManual;   // undefined = automático; true/false = el usuario lo decidió
+        let pegado = '';     // lo último que se pegó, todavía sin incluir
+
+        /**
+         * Recoger lo pegado sin procesarlo todavía.
+         * Son dos pasos a propósito: primero «Incluir lo pegado», que lee y
+         * enseña el resumen, y solo después «Guardar el día».
+         */
+        function recogerPegado(texto) {
+            const limpio = String(texto || '').trim();
+            if (limpio === '') {
+                InventorySystem.Utils.showError(t('kx.paste.empty'), t('kx.paste.empty.detail'));
+                return;
+            }
+            pegado = limpio;
+            pendiente = null;
+            pintarPendiente();
+            pintarPegado();
+        }
+
+        function pintarPegado() {
+            const aviso = $('kx-pegado');
+            const boton = $('kx-incluir');
+            if (!aviso) return;
+
+            if (!pegado) {
+                aviso.textContent = '';
+                aviso.classList.add('hidden');
+                if (boton) boton.disabled = true;
+                return;
+            }
+
+            const lineas = pegado.split('\n').length;
+            aviso.textContent = t('kx.paste.ready', { n: fmt(lineas) });
+            aviso.classList.remove('hidden');
+            if (boton) boton.disabled = false;
+        }
+
+        function incluirPegado() {
+            if (!pegado) {
+                InventorySystem.Utils.showError(t('kx.paste.nothing'), t('kx.paste.nothing.detail'));
+                return;
+            }
+            procesarTexto(pegado);
+        }
 
         function procesarTexto(texto) {
             const filas = filasDesdeTexto(texto);
@@ -642,9 +686,11 @@
 
         function limpiarPendiente() {
             pendiente = null;
+            pegado = '';
             const zona = $('kx-paste');
             if (zona) zona.value = '';
             pintarPendiente();
+            pintarPegado();
         }
 
         /* ===================== Guardar ===================== */
@@ -670,12 +716,17 @@
                 lineas.push(t('kx.confirm.drop', { date: fechaCorta(masViejo.fecha) }));
             }
 
+            const esHoy = pendiente.fecha === hoyISO();
             confirmar({
-                titulo: reemplaza ? t('kx.confirm.titleReplace') : t('kx.confirm.title'),
+                titulo: reemplaza
+                    ? t(esHoy ? 'kx.confirm.titleToday' : 'kx.confirm.titleReplace')
+                    : t('kx.confirm.title'),
                 subtitulo: fechaLarga(pendiente.fecha),
                 lineas: lineas,
                 casilla: t('kx.confirm.check'),
-                aceptar: reemplaza ? t('kx.confirm.okReplace') : t('kx.confirm.ok'),
+                aceptar: reemplaza
+                    ? t(esHoy ? 'kx.confirm.okToday' : 'kx.confirm.okReplace')
+                    : t('kx.confirm.ok'),
                 peligro: reemplaza
             }).then(aceptado => {
                 if (!aceptado) return;
@@ -1633,7 +1684,7 @@
             if (zona) {
                 zona.addEventListener('paste', evento => {
                     evento.preventDefault();
-                    procesarTexto(textoDelPegado(evento));
+                    recogerPegado(textoDelPegado(evento));
                 });
                 zona.addEventListener('drop', evento => evento.preventDefault());
             }
@@ -1644,8 +1695,11 @@
                 const destino = evento.target;
                 if (destino && destino !== zona && /^(INPUT|TEXTAREA)$/.test(destino.tagName)) return;
                 evento.preventDefault();
-                procesarTexto(textoDelPegado(evento));
+                recogerPegado(textoDelPegado(evento));
             });
+
+            const incluir = $('kx-incluir');
+            if (incluir) incluir.addEventListener('click', incluirPegado);
 
             const usar = $('kx-usar-archivo');
             if (usar) usar.addEventListener('click', usarArchivoCargado);
@@ -1738,6 +1792,7 @@
                 });
             }
 
+            pintarPegado();
             actualizarBotonPanel();
         }
 

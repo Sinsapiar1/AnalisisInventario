@@ -348,8 +348,8 @@
 
         'kx.capture.title': { es: 'Cargar el stock de un día', en: 'Load one day of stock' },
         'kx.capture.sub': {
-            es: 'Copie el stock en Axapta o en el Excel (con la fila de encabezados) y péguelo aquí con Ctrl+V.',
-            en: 'Copy the stock from Axapta or from Excel (including the header row) and paste it here with Ctrl+V.'
+            es: 'Dos pasos: pegue el stock con Ctrl+V y pulse «Incluir lo pegado» para revisarlo; después, «Guardar el día».',
+            en: 'Two steps: paste the stock with Ctrl+V and press “Include what was pasted” to review it; then “Save the day”.'
         },
         'kx.warning': {
             es: 'Guarde el stock solo cuando tenga la seguridad de que todas las hojas de trabajo ya están ingresadas en el sistema. Si falta papeleo por cargar, el día quedará con movimientos que no son reales.',
@@ -388,7 +388,17 @@
             es: 'Cargue el Excel en el análisis o pegue el stock aquí.',
             en: 'Load the Excel file in the analysis view or paste the stock here.'
         },
-        'kx.save': { es: 'Guardar este día', en: 'Save this day' },
+        'kx.save': { es: '2 · Guardar el día', en: '2 · Save the day' },
+        'kx.include': { es: '1 · Incluir lo pegado', en: '1 · Include what was pasted' },
+        'kx.paste.ready': {
+            es: '{n} líneas pegadas. Pulse «1 · Incluir lo pegado» para leerlas.',
+            en: '{n} lines pasted. Press “1 · Include what was pasted” to read them.'
+        },
+        'kx.paste.nothing': { es: 'No hay nada pegado', en: 'Nothing has been pasted' },
+        'kx.paste.nothing.detail': {
+            es: 'Copie el stock en Axapta y péguelo con Ctrl+V en el cuadro.',
+            en: 'Copy the stock in Axapta and paste it into the box with Ctrl+V.'
+        },
 
         'kx.prev.rows': { es: 'Filas', en: 'Rows' },
         'kx.prev.units': { es: 'Unidades', en: 'Units' },
@@ -407,6 +417,8 @@
 
         'kx.confirm.title': { es: '¿Guardar el stock de este día?', en: 'Save this day of stock?' },
         'kx.confirm.titleReplace': { es: '¿Reemplazar el día ya guardado?', en: 'Replace the day already saved?' },
+        'kx.confirm.titleToday': { es: '¿Sobrescribir el stock de hoy?', en: 'Overwrite today’s stock?' },
+        'kx.confirm.okToday': { es: 'Sobrescribir hoy', en: 'Overwrite today' },
         'kx.confirm.sheets': {
             es: 'Compruebe antes de guardar que todas las hojas de trabajo del día están ingresadas en el sistema; si no, los movimientos del KARDEX no cuadrarán.',
             en: 'Before saving, make sure every worksheet for the day is in the system; otherwise the KARDEX movements will not add up.'

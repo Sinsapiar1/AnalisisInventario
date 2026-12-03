@@ -253,7 +253,7 @@
             <!-- Cargar el stock de un día -->
             <div class="kx-card-box">
                 <h3 data-i18n="kx.capture.title">Cargar el stock de un día</h3>
-                <p class="kx-sub" data-i18n="kx.capture.sub">Copie el stock en Axapta o en el Excel (con la fila de encabezados) y péguelo aquí con Ctrl+V.</p>
+                <p class="kx-sub" data-i18n="kx.capture.sub">Dos pasos: pegue el stock con Ctrl+V y pulse «Incluir lo pegado» para revisarlo; después, «Guardar el día».</p>
 
                 <div class="kx-warning">
                     <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
@@ -271,11 +271,16 @@
                             <textarea id="kx-paste" rows="3" spellcheck="false"
                                 placeholder="Haga clic aquí y pulse Ctrl+V"
                                 data-i18n-attr="placeholder:kx.paste.placeholder"></textarea>
+                            <p class="kx-pegado hidden" id="kx-pegado" aria-live="polite"></p>
                             <p class="kx-paste-hint" data-i18n="kx.paste.hint">Se leen las mismas columnas que el archivo de Axapta, en español o en inglés y en cualquier orden. Obligatorias: código de artículo e inventario físico.</p>
                         </div>
                     </div>
 
                     <div class="kx-capture-row">
+                        <button type="button" class="btn btn-primary" id="kx-incluir" disabled>
+                            <i class="fas fa-angles-down" aria-hidden="true"></i>
+                            <span data-i18n="kx.include">1 · Incluir lo pegado</span>
+                        </button>
                         <button type="button" class="btn btn-quiet" id="kx-usar-archivo">
                             <i class="fas fa-file-import" aria-hidden="true"></i>
                             <span data-i18n="kx.use.file">Usar el archivo ya cargado</span>
@@ -283,7 +288,7 @@
                         <button type="button" class="btn btn-quiet" id="kx-limpiar" data-i18n="kx.clear">Limpiar</button>
                         <button type="button" class="btn btn-primary" id="kx-guardar" disabled>
                             <i class="fas fa-floppy-disk" aria-hidden="true"></i>
-                            <span data-i18n="kx.save">Guardar este día</span>
+                            <span data-i18n="kx.save">2 · Guardar el día</span>
                         </button>
                     </div>
 
