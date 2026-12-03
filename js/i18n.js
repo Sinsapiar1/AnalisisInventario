@@ -576,8 +576,8 @@
 
         'kx.moves.title': { es: 'Movimientos por pallet y por código', en: 'Movements by pallet and by code' },
         'kx.moves.sub': {
-            es: 'Un guion significa que esa unidad no venía en el stock de ese día; para las variaciones se cuenta como cero.',
-            en: 'A dash means the unit was not in that day’s stock; for the variations it counts as zero.'
+            es: 'El stock de cada día, tal cual estaba. Un guion significa que esa unidad no venía en el stock de ese día.',
+            en: 'Each day’s stock exactly as it stood. A dash means the unit was not in that day’s stock.'
         },
         'kx.filter.label': { es: 'Qué unidades mostrar', en: 'Which units to show' },
         'kx.filter.moved': { es: 'Solo con movimiento', en: 'Only with movement' },
