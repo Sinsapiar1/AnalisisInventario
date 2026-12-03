@@ -1169,11 +1169,9 @@
                 celda.title = fechaLarga(dia.fecha);
                 cabecera.appendChild(celda);
             });
-            [t('kx.col.delta'), t('kx.col.deltaTotal'), t('kx.col.state')].forEach(titulo => {
-                const celda = el('th', 'num', titulo);
-                celda.scope = 'col';
-                cabecera.appendChild(celda);
-            });
+            const celdaEstado = el('th', '', t('kx.col.state'));
+            celdaEstado.scope = 'col';
+            cabecera.appendChild(celdaEstado);
 
             const cuerpo = tabla.querySelector('tbody');
             cuerpo.textContent = '';
@@ -1202,17 +1200,7 @@
                     tr.appendChild(celda);
                 });
 
-                const delta = el('td', 'num', conSigno(fila.delta));
-                if (fila.delta < 0) delta.classList.add('is-neg');
-                if (fila.delta > 0) delta.classList.add('is-ok');
-                tr.appendChild(delta);
-
-                const deltaTotal = el('td', 'num', conSigno(fila.deltaTotal));
-                if (fila.deltaTotal < 0) deltaTotal.classList.add('is-neg');
-                if (fila.deltaTotal > 0) deltaTotal.classList.add('is-ok');
-                tr.appendChild(deltaTotal);
-
-                const estado = el('td', 'num');
+                const estado = el('td');
                 if (fila.nuevoNeg) estado.appendChild(el('span', 'kx-tag kx-tag-neg', t('kx.tag.newNeg')));
                 else if (fila.negHoy) estado.appendChild(el('span', 'kx-tag kx-tag-neg',
                     tn('kx.tag.negDays', fila.diasNeg)));
@@ -1229,7 +1217,7 @@
             if (visibles.length === 0) {
                 const tr = el('tr');
                 const celda = el('td', 'kx-muted', t('kx.table.empty'));
-                celda.colSpan = 7 + matriz.columnas.length;
+                celda.colSpan = 5 + matriz.columnas.length;
                 tr.appendChild(celda);
                 cuerpo.appendChild(tr);
             }
@@ -1551,7 +1539,7 @@
 
             const cabecera = [t('kx.col.code'), t('kx.col.name'), t('kx.col.warehouse'), t('kx.col.pallet')]
                 .concat(matriz.columnas.map(d => d.fecha))
-                .concat([t('kx.col.delta'), t('kx.col.deltaTotal'), t('kx.col.negDays')]);
+                .concat([t('kx.col.negDays')]);
 
             const escapar = valor => {
                 const texto = String(valor === null || valor === undefined ? '' : valor);
@@ -1562,7 +1550,7 @@
             filas.forEach(fila => {
                 const celdas = [fila.codigo, fila.nombre, fila.almacen, fila.pallet]
                     .concat(fila.valores.map(v => (v === null ? '' : v)))
-                    .concat([fila.delta, fila.deltaTotal, fila.diasNeg]);
+                    .concat([fila.diasNeg]);
                 lineas.push(celdas.map(escapar).join(sep));
             });
 
