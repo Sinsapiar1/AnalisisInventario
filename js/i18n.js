@@ -489,6 +489,13 @@
         'kx.chart.negUnitsCount': { es: 'Unidades en negativo', en: 'Units in negative' },
         'kx.chart.negQty': { es: 'Faltante en unidades', en: 'Shortage in units' },
 
+        'kx.local.chip_one': { es: '{n} día solo en este navegador', en: '{n} day in this browser only' },
+        'kx.local.chip_other': { es: '{n} días solo en este navegador', en: '{n} days in this browser only' },
+        'kx.local.upload': { es: 'Subirlos al servidor', en: 'Upload them to the server' },
+        'kx.local.done': { es: '{n} días subidos al servidor', en: '{n} days uploaded to the server' },
+        'kx.local.fail': { es: 'No se pudieron subir {n} días', en: '{n} days could not be uploaded' },
+        'kx.day.localShort': { es: 'solo aquí', en: 'local only' },
+
         'kx.partial.check': {
             es: 'Este archivo trae solo los negativos (no el inventario completo)',
             en: 'This file has only the negatives (not the full inventory)'

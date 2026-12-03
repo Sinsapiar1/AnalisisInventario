@@ -184,14 +184,28 @@
 
                         return descargarDias(faltan, alAvanzar).then(nuevos => {
                             nuevos.forEach(dia => porFecha.set(dia.fecha, dia));
-                            const dias = indice
+
+                            const enServidor = {};
+                            indice.forEach(resumen => { enServidor[resumen.fecha] = true; });
+
+                            const delServidor = indice
                                 .map(resumen => porFecha.get(resumen.fecha))
                                 .filter(dia => dia && dia.u);
+
+                            // Días que solo existen en este navegador (se cargaron sin
+                            // clave). No se pierden de vista: se marcan para poder subirlos.
+                            const soloAqui = locales
+                                .filter(dia => dia && dia.u && !enServidor[dia.fecha])
+                                .map(dia => Object.assign({}, dia, { soloLocal: true }));
+
+                            const dias = ordenar(delServidor.concat(soloAqui)).slice(0, MAX_DIAS);
+
                             return escribirLocal(dias).then(() => ({
-                                dias: ordenar(dias),
+                                dias: dias,
                                 origen: 'nube',
-                                aviso: dias.length < indice.length ? 'incompleto' : '',
-                                descargados: nuevos.length
+                                aviso: delServidor.length < indice.length ? 'incompleto' : '',
+                                descargados: nuevos.length,
+                                soloLocal: soloAqui.length
                             }));
                         });
                     });
@@ -253,6 +267,43 @@
         }
 
         /**
+         * Subir al servidor los días que solo están en este navegador.
+         * @returns {Promise<Object>} - { subidos, fallidos }
+         */
+        function subirPendientes(dias, alAvanzar) {
+            const pendientes = (dias || []).filter(dia => dia.soloLocal);
+            const total = pendientes.length;
+            let hechos = 0;
+            let subidos = 0;
+            let fallidos = 0;
+
+            if (!tieneClave() || total === 0) {
+                return Promise.resolve({ subidos: 0, fallidos: 0, total: total });
+            }
+
+            function siguiente() {
+                if (pendientes.length === 0) return Promise.resolve();
+                const dia = pendientes.shift();
+                const cuerpo = Object.assign({}, dia, { reemplazar: true });
+                delete cuerpo.soloLocal;
+                return pedir('', {
+                    method: 'PUT',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(cuerpo)
+                })
+                    .then(() => { subidos++; })
+                    .catch(() => { fallidos++; })
+                    .then(() => {
+                        hechos++;
+                        if (alAvanzar) alAvanzar(hechos, total);
+                        return siguiente();
+                    });
+            }
+
+            return siguiente().then(() => ({ subidos: subidos, fallidos: fallidos, total: total }));
+        }
+
+        /**
          * Borrar un día
          */
         function borrar(fecha) {
@@ -277,6 +328,7 @@
             probarClave,
             cargar,
             descargarDias,
+            subirPendientes,
             guardar,
             borrar,
             leerLocal

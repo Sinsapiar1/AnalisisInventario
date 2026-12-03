@@ -748,3 +748,21 @@ kbd {
     border-radius: var(--radius);
     padding: .5rem .6rem;
 }
+
+/* ---------- Días que todavía no están en el servidor ---------- */
+
+.kx-chip-accion {
+    cursor: pointer;
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+    font-family: inherit;
+}
+
+.kx-chip-accion:hover {
+    background: var(--ink-soft);
+}
+
+.kx-day.is-local {
+    border-style: dotted;
+}

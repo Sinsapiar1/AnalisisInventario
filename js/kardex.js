@@ -478,12 +478,40 @@
             const cuenta = el('span', 'kx-chip', tn('kx.daysSaved', dias.length, { max: MAX_DIAS }));
             estado.appendChild(cuenta);
 
+            if (resultado.soloLocal > 0) {
+                const chipLocal = el('span', 'kx-chip kx-chip-warn',
+                    tn('kx.local.chip', resultado.soloLocal));
+                estado.appendChild(chipLocal);
+
+                const subir = el('button', 'kx-chip kx-chip-accion', t('kx.local.upload'));
+                subir.type = 'button';
+                subir.addEventListener('click', subirSoloLocales);
+                estado.appendChild(subir);
+            }
+
             if (resultado.aviso && resultado.aviso !== 'sin-clave') {
                 const aviso = el('span', 'kx-chip kx-chip-warn',
                     t(resultado.aviso === 'incompleto' ? 'kx.source.partial' : 'kx.source.offline'));
                 aviso.title = resultado.mensaje || '';
                 estado.appendChild(aviso);
             }
+        }
+
+        /**
+         * Subir al servidor los días que se guardaron antes de poner la clave.
+         */
+        function subirSoloLocales() {
+            InventorySystem.Utils.showLoading(true);
+            InventorySystem.KardexStore.subirPendientes(dias).then(resultado => {
+                InventorySystem.Utils.showLoading(false);
+                if (resultado.subidos > 0) {
+                    InventorySystem.Utils.showSuccess(t('kx.local.done', { n: fmt(resultado.subidos) }));
+                }
+                if (resultado.fallidos > 0) {
+                    InventorySystem.Utils.showError(t('kx.local.fail', { n: fmt(resultado.fallidos) }));
+                }
+                cargar();
+            });
         }
 
         /* ===================== Captura ===================== */
@@ -863,6 +891,11 @@
                 const r = dia.resumen || {};
                 const stock = vista.medida === 'total' ? r.totalDisp : r.fisico;
                 const negativos = vista.medida === 'total' ? r.negTotal : r.negFisico;
+
+                if (dia.soloLocal) {
+                    tarjeta.classList.add('is-local');
+                    cabecera.insertBefore(el('span', 'kx-tag kx-tag-parcial', t('kx.day.localShort')), quitar);
+                }
 
                 if (dia.parcial) {
                     tarjeta.classList.add('is-parcial');
