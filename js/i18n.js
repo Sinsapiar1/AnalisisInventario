@@ -461,6 +461,10 @@
             es: 'Guardado en este navegador. Configure la clave de acceso para guardarlo también en el servidor.',
             en: 'Saved in this browser. Set the access key to store it on the server as well.'
         },
+        'kx.saved.tooBig': {
+            es: 'El día ocupa {mb} MB y el servidor admite hasta 5, así que quedó solo en este navegador. Filtre el stock por almacén o avise para subir el límite.',
+            en: 'The day takes {mb} MB and the server accepts up to 5, so it stayed in this browser only. Filter the stock by warehouse, or ask to raise the limit.'
+        },
         'kx.saved.localOnly': {
             es: 'Quedó solo en este navegador: no se pudo guardar en el servidor.',
             en: 'It stayed in this browser only: it could not be saved on the server.'
