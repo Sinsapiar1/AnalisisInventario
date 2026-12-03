@@ -1,0 +1,621 @@
+/* =====================================================
+   Panel de administrador — KARDEX diario
+   Misma paleta que el resto de la herramienta.
+   ===================================================== */
+
+/* El panel y el análisis no se ven a la vez */
+body.view-kardex #admin-controls,
+body.view-kardex #inventory-analysis {
+    display: none !important;
+}
+body:not(.view-kardex) #kardex-panel {
+    display: none;
+}
+
+#kardex-panel {
+    display: grid;
+    /* minmax(0,...) evita que la tabla ancha estire todo el panel */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+}
+
+#kardex-panel > *,
+.kx-stack > * {
+    min-width: 0;
+}
+
+/* ---------- Cabecera del panel ---------- */
+
+.kx-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    justify-content: space-between;
+}
+
+.kx-head h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: .01em;
+}
+
+.kx-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+}
+
+.kx-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+
+.kx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .15rem .55rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-alt);
+    color: var(--steel);
+    font-size: .8rem;
+    white-space: nowrap;
+}
+
+.kx-chip-ok {
+    border-color: #bfe3d0;
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.kx-chip-warn {
+    border-color: #f3dca6;
+    background: var(--amber-soft);
+    color: #8a5d00;
+}
+
+/* ---------- Tarjetas (secciones) ---------- */
+
+.kx-card-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+}
+
+.kx-card-box > h3 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    margin-bottom: .25rem;
+}
+
+.kx-sub {
+    color: var(--steel);
+    font-size: .9rem;
+    margin-bottom: 1rem;
+}
+
+/* ---------- Aviso de hojas de trabajo ---------- */
+
+.kx-warning {
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    background: var(--amber-soft);
+    border: 1px solid #f3dca6;
+    border-left: 4px solid var(--amber);
+    border-radius: var(--radius);
+    padding: .85rem 1rem;
+    color: #6b4a00;
+    font-size: .92rem;
+    line-height: 1.45;
+}
+
+.kx-warning i {
+    margin-top: .15rem;
+    color: var(--amber);
+}
+
+/* ---------- Captura ---------- */
+
+.kx-capture {
+    display: grid;
+    gap: 1rem;
+}
+
+.kx-capture-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.kx-capture-row + .kx-capture-row {
+    align-items: center;
+}
+
+.kx-field {
+    display: grid;
+    gap: .3rem;
+}
+
+.kx-field label {
+    font-size: .82rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--steel);
+    font-weight: 600;
+}
+
+.kx-input,
+#kx-fecha,
+#kx-paste,
+.kx-select {
+    font-family: inherit;
+    font-size: .95rem;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: .5rem .7rem;
+}
+
+.kx-input:focus,
+#kx-fecha:focus,
+#kx-paste:focus,
+.kx-select:focus {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+}
+
+#kx-paste {
+    width: 100%;
+    min-height: 92px;
+    resize: vertical;
+    background: var(--surface-alt);
+    border-style: dashed;
+    border-width: 2px;
+    line-height: 1.5;
+}
+
+.kx-paste-hint {
+    color: var(--steel);
+    font-size: .85rem;
+    margin-top: .35rem;
+}
+
+kbd {
+    font-family: var(--font-body);
+    font-size: .8rem;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0 .3rem;
+    background: var(--surface);
+}
+
+/* ---------- Vista previa del día ---------- */
+
+#kx-preview {
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: .9rem 1rem;
+}
+
+.kx-prev-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .5rem;
+    margin-bottom: .75rem;
+}
+
+.kx-prev-note {
+    color: var(--steel);
+    font-size: .85rem;
+}
+
+.kx-prev-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: .6rem 1rem;
+    margin: 0;
+}
+
+.kx-prev-grid dt {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--steel);
+}
+
+.kx-prev-grid dd {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.kx-prev-warn {
+    margin-top: .75rem;
+    color: #8a5d00;
+    background: var(--amber-soft);
+    border-radius: var(--radius);
+    padding: .45rem .6rem;
+    font-size: .88rem;
+}
+
+/* ---------- Días guardados ---------- */
+
+#kx-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: .6rem;
+}
+
+.kx-day {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: .6rem .7rem;
+    background: var(--surface);
+}
+
+.kx-day-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem;
+    font-size: .85rem;
+    text-transform: capitalize;
+}
+
+.kx-day-del {
+    border: 0;
+    background: none;
+    color: var(--steel);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 .2rem;
+    border-radius: 4px;
+}
+
+.kx-day-del:hover {
+    background: var(--red-soft);
+    color: var(--red);
+}
+
+.kx-day-main {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-top: .2rem;
+}
+
+.kx-day-sub,
+.kx-day-neg {
+    font-size: .78rem;
+    color: var(--steel);
+}
+
+.kx-day-neg.is-neg {
+    color: var(--red);
+    font-weight: 600;
+}
+
+/* ---------- Cifras del comportamiento ---------- */
+
+#kx-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: .75rem;
+}
+
+.kx-card {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--steel-light);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: .75rem .9rem;
+}
+
+.kx-card h4 {
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--steel);
+    font-weight: 600;
+}
+
+.kx-card-value {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.kx-card-detail {
+    font-size: .8rem;
+    color: var(--steel);
+}
+
+.kx-card.is-neg {
+    border-left-color: var(--red);
+    background: var(--red-soft);
+}
+
+.kx-card.is-neg .kx-card-value {
+    color: var(--red);
+}
+
+.kx-card.is-ok {
+    border-left-color: var(--green);
+    background: var(--green-soft);
+}
+
+/* ---------- Gráficos ---------- */
+
+.kx-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+}
+
+.kx-chart {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: .75rem;
+    background: var(--surface);
+}
+
+.kx-chart h4 {
+    font-size: .85rem;
+    color: var(--steel);
+    margin-bottom: .5rem;
+}
+
+.kx-chart-canvas {
+    position: relative;
+    height: 240px;
+}
+
+/* ---------- Tabla de movimientos ---------- */
+
+.kx-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+    align-items: center;
+    margin-bottom: .85rem;
+}
+
+.kx-toolbar .search-container {
+    flex: 1 1 200px;
+}
+
+#kx-table th,
+#kx-table td {
+    white-space: nowrap;
+}
+
+#kx-table tbody tr {
+    cursor: pointer;
+}
+
+#kx-table tbody tr:hover {
+    background: var(--surface-alt);
+}
+
+#kx-table .kx-row-neg {
+    background: var(--red-soft);
+}
+
+#kx-table .is-neg {
+    color: var(--red);
+    font-weight: 600;
+}
+
+#kx-table .is-ok {
+    color: var(--green);
+}
+
+.kx-row-open {
+    color: var(--steel-light);
+    font-size: .75rem;
+}
+
+.kx-muted {
+    color: var(--steel-light);
+}
+
+.kx-tag {
+    display: inline-block;
+    padding: .05rem .4rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-alt);
+    color: var(--steel);
+    font-size: .74rem;
+}
+
+.kx-tag-neg {
+    border-color: #efb9b4;
+    background: var(--red-soft);
+    color: var(--red);
+}
+
+.kx-tag-ok {
+    border-color: #bfe3d0;
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.kx-table-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+
+#kx-pagination {
+    display: flex;
+    gap: .25rem;
+}
+
+.kx-page {
+    min-width: 2rem;
+    padding: .25rem .4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.kx-page.is-active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+}
+
+.kx-page:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+/* ---------- Sin datos ---------- */
+
+#kx-empty {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--steel);
+}
+
+#kx-empty i {
+    font-size: 2rem;
+    color: var(--steel-light);
+    margin-bottom: .5rem;
+}
+
+/* ---------- Diálogos del panel ---------- */
+
+.kx-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(23, 33, 43, .55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.kx-modal-box {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-raised);
+    padding: 1.25rem;
+    width: min(620px, 100%);
+    max-height: 88vh;
+    overflow: auto;
+}
+
+.kx-modal-box h3 {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+}
+
+.kx-modal-sub {
+    color: var(--steel);
+    font-size: .9rem;
+    margin-bottom: .75rem;
+    text-transform: capitalize;
+}
+
+.kx-modal-line {
+    font-size: .93rem;
+    line-height: 1.5;
+    margin-bottom: .6rem;
+}
+
+.kx-check {
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: .6rem .7rem;
+    font-size: .9rem;
+    margin: .5rem 0;
+    cursor: pointer;
+}
+
+.kx-check input {
+    margin-top: .2rem;
+}
+
+.kx-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-top: 1rem;
+}
+
+.btn-danger {
+    background: var(--red);
+    border: 1px solid var(--red);
+    color: #fff;
+}
+
+.btn-danger:hover {
+    background: #a81f15;
+}
+
+.btn:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.kx-detail {
+    max-height: 50vh;
+    overflow: auto;
+    margin-top: .5rem;
+}
+
+.kx-detail table {
+    width: 100%;
+}
+
+/* ---------- Pantallas pequeñas ---------- */
+
+@media (max-width: 720px) {
+    .kx-capture-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .kx-chart-canvas {
+        height: 200px;
+    }
+
+    .kx-card-box {
+        padding: 1rem .85rem;
+    }
+}
+
+/* Pila de bloques del panel (se oculta en conjunto cuando no hay días) */
+.kx-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+}

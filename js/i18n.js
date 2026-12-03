@@ -323,7 +323,229 @@
         'dash.rank.pallets_other': { es: '{n} pallets en negativo', en: '{n} negative pallets' },
         'dash.rank.rows': { es: '{n} filas', en: '{n} rows' },
         'dash.rank.rowsNeg': { es: '{n} filas, {neg} en negativo', en: '{n} rows, {neg} negative' },
-        'dash.open': { es: 'Abrir {name} en la tabla', en: 'Open {name} in the table' }
+        'dash.open': { es: 'Abrir {name} en la tabla', en: 'Open {name} in the table' },
+
+        /* ---------- Panel de administrador: KARDEX diario ---------- */
+        'kx.title': { es: 'Panel de administrador · KARDEX diario', en: 'Admin panel · Daily KARDEX' },
+        'kx.open': { es: 'Panel de administrador', en: 'Admin panel' },
+        'kx.back': { es: 'Volver al análisis', en: 'Back to the analysis' },
+        'kx.cancel': { es: 'Cancelar', en: 'Cancel' },
+        'kx.clear': { es: 'Limpiar', en: 'Clear' },
+        'kx.export': { es: 'Exportar CSV', en: 'Export CSV' },
+        'kx.loading': { es: 'Cargando los días guardados…', en: 'Loading the saved days…' },
+
+        'kx.source.cloud': { es: 'Guardado en Netlify', en: 'Saved on Netlify' },
+        'kx.source.local': { es: 'Solo en este navegador', en: 'This browser only' },
+        'kx.source.noKey': { es: 'Sin clave: solo en este navegador', en: 'No key: this browser only' },
+        'kx.source.offline': { es: 'Sin conexión con el servidor', en: 'No connection to the server' },
+        'kx.daysSaved_one': { es: '{n} día guardado de {max}', en: '{n} saved day of {max}' },
+        'kx.daysSaved_other': { es: '{n} días guardados de {max}', en: '{n} saved days of {max}' },
+
+        'kx.capture.title': { es: 'Cargar el stock de un día', en: 'Load one day of stock' },
+        'kx.capture.sub': {
+            es: 'Copie el stock en Axapta o en el Excel (con la fila de encabezados) y péguelo aquí con Ctrl+V.',
+            en: 'Copy the stock from Axapta or from Excel (including the header row) and paste it here with Ctrl+V.'
+        },
+        'kx.warning': {
+            es: 'Guarde el stock solo cuando tenga la seguridad de que todas las hojas de trabajo ya están ingresadas en el sistema. Si falta papeleo por cargar, el día quedará con movimientos que no son reales.',
+            en: 'Only save the stock once you are sure every worksheet has been entered in the system. With paperwork still pending, the day will show movements that are not real.'
+        },
+        'kx.date': { es: 'Fecha del stock', en: 'Stock date' },
+        'kx.paste.label': { es: 'Pegar el stock', en: 'Paste the stock' },
+        'kx.paste.placeholder': { es: 'Haga clic aquí y pulse Ctrl+V', en: 'Click here and press Ctrl+V' },
+        'kx.paste.hint': {
+            es: 'Se leen las mismas columnas que el archivo de Axapta, en español o en inglés y en cualquier orden. Obligatorias: código de artículo e inventario físico.',
+            en: 'The same columns as the Axapta file are recognized, in Spanish or English and in any order. Required: item number and physical stock.'
+        },
+        'kx.paste.empty': { es: 'No llegó nada que leer', en: 'Nothing came through' },
+        'kx.paste.empty.detail': {
+            es: 'Copie también la fila de encabezados y vuelva a pegar.',
+            en: 'Copy the header row as well and paste again.'
+        },
+        'kx.paste.missing': { es: 'Faltan columnas obligatorias', en: 'Required columns are missing' },
+        'kx.paste.unknown': { es: 'No se reconocen los encabezados', en: 'The headers were not recognized' },
+        'kx.paste.unknown.detail': {
+            es: 'Lo pegado no parece el stock de Axapta. Copie el rango con su fila de encabezados.',
+            en: 'What was pasted does not look like the Axapta stock. Copy the range with its header row.'
+        },
+        'kx.paste.noRows': { es: 'No hay filas de stock', en: 'No stock rows' },
+        'kx.origin.paste': { es: 'Pegado desde el portapapeles', en: 'Pasted from the clipboard' },
+        'kx.origin.file': { es: 'Desde el archivo {name}', en: 'From the file {name}' },
+        'kx.read.ok': { es: '{n} filas leídas', en: '{n} rows read' },
+        'kx.read.next': {
+            es: 'Revise la fecha y el resumen; después pulse «Guardar este día».',
+            en: 'Check the date and the summary, then press “Save this day”.'
+        },
+
+        'kx.use.file': { es: 'Usar el archivo ya cargado', en: 'Use the file already loaded' },
+        'kx.use.none': { es: 'No hay ningún archivo cargado', en: 'No file is loaded' },
+        'kx.use.none.detail': {
+            es: 'Cargue el Excel en el análisis o pegue el stock aquí.',
+            en: 'Load the Excel file in the analysis view or paste the stock here.'
+        },
+        'kx.save': { es: 'Guardar este día', en: 'Save this day' },
+
+        'kx.prev.rows': { es: 'Filas', en: 'Rows' },
+        'kx.prev.units': { es: 'Unidades', en: 'Units' },
+        'kx.prev.codes': { es: 'Códigos', en: 'Codes' },
+        'kx.prev.pallets': { es: 'Pallets', en: 'Pallets' },
+        'kx.prev.noPallet': { es: 'Filas sin pallet', en: 'Rows without pallet' },
+        'kx.prev.physical': { es: 'Inventario físico', en: 'Physical stock' },
+        'kx.prev.available': { es: 'Total disponible', en: 'Total available' },
+        'kx.prev.negPhysical': { es: 'Unidades en negativo (físico)', en: 'Negative units (physical)' },
+        'kx.prev.negAvailable': { es: 'Unidades en negativo (disponible)', en: 'Negative units (available)' },
+        'kx.prev.warehouses': { es: 'Almacenes: {list}', en: 'Warehouses: {list}' },
+        'kx.prev.exists': {
+            es: 'El {date} ya está guardado. Al guardar se reemplazará, y se le preguntará antes.',
+            en: '{date} is already saved. Saving will replace it, and you will be asked first.'
+        },
+
+        'kx.confirm.title': { es: '¿Guardar el stock de este día?', en: 'Save this day of stock?' },
+        'kx.confirm.titleReplace': { es: '¿Reemplazar el día ya guardado?', en: 'Replace the day already saved?' },
+        'kx.confirm.sheets': {
+            es: 'Compruebe antes de guardar que todas las hojas de trabajo del día están ingresadas en el sistema; si no, los movimientos del KARDEX no cuadrarán.',
+            en: 'Before saving, make sure every worksheet for the day is in the system; otherwise the KARDEX movements will not add up.'
+        },
+        'kx.confirm.replace': {
+            es: 'Ya hay un stock guardado para el {date} (a las {time}, {rows} filas). Se perderá y quedará el nuevo.',
+            en: 'There is already stock saved for {date} (at {time}, {rows} rows). It will be lost and replaced.'
+        },
+        'kx.confirm.drop': {
+            es: 'Con este día se llega al límite de 10: se eliminará el más antiguo, el {date}.',
+            en: 'This day reaches the limit of 10: the oldest one, {date}, will be deleted.'
+        },
+        'kx.confirm.check': {
+            es: 'Confirmo que las hojas de trabajo ya están ingresadas en el sistema.',
+            en: 'I confirm the worksheets are already entered in the system.'
+        },
+        'kx.confirm.ok': { es: 'Guardar el día', en: 'Save the day' },
+        'kx.confirm.okReplace': { es: 'Reemplazar el día', en: 'Replace the day' },
+
+        'kx.saved': { es: 'Día guardado', en: 'Day saved' },
+        'kx.saved.replaced': { es: 'Se reemplazó el stock anterior de esa fecha.', en: 'The previous stock for that date was replaced.' },
+        'kx.saved.dropped': { es: 'Se eliminó por antigüedad: {list}.', en: 'Removed as oldest: {list}.' },
+        'kx.saved.noKey': {
+            es: 'Guardado en este navegador. Configure la clave de acceso para guardarlo también en el servidor.',
+            en: 'Saved in this browser. Set the access key to store it on the server as well.'
+        },
+        'kx.saved.localOnly': {
+            es: 'Quedó solo en este navegador: no se pudo guardar en el servidor.',
+            en: 'It stayed in this browser only: it could not be saved on the server.'
+        },
+        'kx.saved.fail': { es: 'No se pudo guardar el día', en: 'The day could not be saved' },
+
+        'kx.days.title': { es: 'Días guardados', en: 'Saved days' },
+        'kx.days.sub': {
+            es: 'Se conservan los últimos 10 días. Al guardar uno nuevo, el más antiguo se elimina.',
+            en: 'The last 10 days are kept. When a new one is saved, the oldest is deleted.'
+        },
+        'kx.days.none': { es: 'Sin días guardados.', en: 'No saved days.' },
+        'kx.days.delete': { es: 'Eliminar este día', en: 'Delete this day' },
+        'kx.days.rows': { es: '{n} filas', en: '{n} rows' },
+        'kx.days.neg': { es: '{n} en negativo', en: '{n} negative' },
+        'kx.empty': {
+            es: 'Todavía no hay días guardados. Pegue el stock de hoy para empezar el KARDEX.',
+            en: 'No days saved yet. Paste today’s stock to start the KARDEX.'
+        },
+        'kx.delete.title': { es: '¿Eliminar este día?', en: 'Delete this day?' },
+        'kx.delete.text': {
+            es: 'El día se borra del histórico y deja de contar en las comparaciones.',
+            en: 'The day is removed from the history and no longer counts in the comparisons.'
+        },
+        'kx.delete.ok': { es: 'Eliminar el día', en: 'Delete the day' },
+        'kx.delete.done': { es: 'Se eliminó el {date}', en: '{date} was deleted' },
+        'kx.delete.fail': { es: 'No se pudo eliminar el día', en: 'The day could not be deleted' },
+
+        'kx.behavior.title': { es: 'Comportamiento diario', en: 'Daily behaviour' },
+        'kx.behavior.sub': {
+            es: 'Cada día se compara con el anterior. La unidad vigilada es el código en un almacén y un pallet concreto; los códigos sin pallet se agrupan aparte.',
+            en: 'Each day is compared with the previous one. The unit being watched is the code in one warehouse and one pallet; codes without a pallet are grouped separately.'
+        },
+        'kx.measure.label': { es: 'Medida', en: 'Measure' },
+        'kx.measure.physical': { es: 'Inventario físico', en: 'Physical stock' },
+        'kx.measure.total': { es: 'Total disponible', en: 'Total available' },
+
+        'kx.card.stock': { es: 'Stock del último día', en: 'Stock on the last day' },
+        'kx.card.vsPrev': { es: '{v} frente al día anterior', en: '{v} versus the previous day' },
+        'kx.card.firstDay': { es: 'Primer día guardado', en: 'First saved day' },
+        'kx.card.negatives': { es: 'Unidades en negativo', en: 'Units in negative' },
+        'kx.card.negUnits': { es: '{n} unidades de faltante', en: '{n} units short' },
+        'kx.card.newNeg': { es: 'Nuevos en negativo', en: 'New in negative' },
+        'kx.card.newNeg.detail': { es: 'No estaban en negativo el día anterior', en: 'They were not negative the previous day' },
+        'kx.card.solved': { es: 'Negativos resueltos', en: 'Negatives cleared' },
+        'kx.card.solved.detail': { es: 'Estaban en negativo y ya no', en: 'They were negative and no longer are' },
+        'kx.card.moved': { es: 'Unidades con movimiento', en: 'Units that moved' },
+        'kx.card.moved.detail': { es: 'de {n} vigiladas', en: 'of {n} being watched' },
+        'kx.card.noPallet': { es: 'Códigos sin pallet', en: 'Codes without pallet' },
+        'kx.card.noPallet.detail': { es: 'Stock que no está en un pallet identificado', en: 'Stock not on an identified pallet' },
+
+        'kx.chart.stock': { es: 'Stock total por día', en: 'Total stock per day' },
+        'kx.chart.neg': { es: 'Negativos por día', en: 'Negatives per day' },
+        'kx.chart.negUnitsCount': { es: 'Unidades en negativo', en: 'Units in negative' },
+        'kx.chart.negQty': { es: 'Faltante en unidades', en: 'Shortage in units' },
+
+        'kx.moves.title': { es: 'Movimientos por pallet y por código', en: 'Movements by pallet and by code' },
+        'kx.moves.sub': {
+            es: 'Un guion significa que esa unidad no venía en el stock de ese día; para las variaciones se cuenta como cero.',
+            en: 'A dash means the unit was not in that day’s stock; for the variations it counts as zero.'
+        },
+        'kx.filter.label': { es: 'Qué unidades mostrar', en: 'Which units to show' },
+        'kx.filter.moved': { es: 'Solo con movimiento', en: 'Only with movement' },
+        'kx.filter.neg': { es: 'Solo en negativo', en: 'Only in negative' },
+        'kx.filter.newNeg': { es: 'Nuevos en negativo', en: 'New in negative' },
+        'kx.filter.solved': { es: 'Negativos resueltos', en: 'Negatives cleared' },
+        'kx.filter.withPallet': { es: 'Solo con pallet', en: 'Only with pallet' },
+        'kx.filter.noPallet': { es: 'Solo sin pallet', en: 'Only without pallet' },
+        'kx.filter.all': { es: 'Todas las unidades', en: 'All units' },
+        'kx.sort.label': { es: 'Ordenar por', en: 'Sort by' },
+        'kx.sort.move': { es: 'Mayor movimiento', en: 'Largest movement' },
+        'kx.sort.neg': { es: 'Más negativo', en: 'Most negative' },
+        'kx.sort.negDays': { es: 'Más días en negativo', en: 'Most days negative' },
+        'kx.sort.stock': { es: 'Más stock', en: 'Most stock' },
+        'kx.sort.code': { es: 'Código', en: 'Code' },
+
+        'kx.col.code': { es: 'Código', en: 'Code' },
+        'kx.col.name': { es: 'Producto', en: 'Product' },
+        'kx.col.warehouse': { es: 'Almacén', en: 'Warehouse' },
+        'kx.col.pallet': { es: 'Pallet', en: 'Pallet' },
+        'kx.col.delta': { es: 'Δ último día', en: 'Δ last day' },
+        'kx.col.deltaTotal': { es: 'Δ en los días', en: 'Δ over the days' },
+        'kx.col.state': { es: 'Estado', en: 'Status' },
+        'kx.col.day': { es: 'Día', en: 'Day' },
+        'kx.col.onOrder': { es: 'En pedido', en: 'On order' },
+        'kx.col.negDays': { es: 'Días en negativo', en: 'Days negative' },
+        'kx.row.noPallet': { es: 'Sin pallet', en: 'No pallet' },
+
+        'kx.tag.newNeg': { es: 'Nuevo negativo', en: 'Newly negative' },
+        'kx.tag.negDays_one': { es: 'Negativo {n} día', en: 'Negative {n} day' },
+        'kx.tag.negDays_other': { es: 'Negativo {n} días', en: 'Negative {n} days' },
+        'kx.tag.solved': { es: 'Resuelto', en: 'Cleared' },
+        'kx.tag.gone': { es: 'Ya no aparece', en: 'No longer listed' },
+        'kx.tag.new': { es: 'Nuevo', en: 'New' },
+        'kx.tag.still': { es: 'Sin cambios', en: 'Unchanged' },
+        'kx.table.empty': { es: 'Ninguna unidad cumple el filtro.', en: 'No unit matches the filter.' },
+        'kx.table.count': { es: '{n} de {total} unidades', en: '{n} of {total} units' },
+
+        'kx.key.button': { es: 'Clave de acceso', en: 'Access key' },
+        'kx.key.title': { es: 'Clave del panel', en: 'Panel key' },
+        'kx.key.text': {
+            es: 'Es la clave KARDEX_CLAVE del sitio en Netlify. Se guarda en este navegador y permite leer y guardar los días en el servidor. Si la deja vacía, el panel trabaja solo con la copia local.',
+            en: 'This is the site’s KARDEX_CLAVE value in Netlify. It is kept in this browser and lets you read and save the days on the server. Left empty, the panel works only with the local copy.'
+        },
+        'kx.key.placeholder': { es: 'Clave de administrador', en: 'Admin key' },
+        'kx.key.ok': { es: 'Comprobar y guardar', en: 'Check and save' },
+        'kx.key.ok.done': { es: 'Clave correcta', en: 'Key accepted' },
+        'kx.key.bad': { es: 'Clave incorrecta', en: 'Wrong key' },
+        'kx.key.bad.detail': {
+            es: 'Revise el valor de KARDEX_CLAVE en las variables de entorno del sitio.',
+            en: 'Check the KARDEX_CLAVE value in the site’s environment variables.'
+        },
+        'kx.key.noEnv': { es: 'Falta configurar el servidor', en: 'The server is not configured yet' },
+        'kx.key.noFunction': { es: 'No se pudo hablar con el servidor', en: 'Could not reach the server' },
+        'kx.key.noFunction.detail': {
+            es: 'La función de Netlify no respondió. Si abrió el archivo en local, es normal: el panel seguirá guardando en este navegador.',
+            en: 'The Netlify function did not answer. If you opened the file locally this is expected: the panel will keep saving in this browser.'
+        }
     };
 
     /* ---------- Frases de los módulos anteriores (español → inglés) ---------- */

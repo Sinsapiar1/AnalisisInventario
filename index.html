@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="css/enhanced-charts-styles.css">
     <link rel="stylesheet" href="css/streamlit-button.css">
     <link rel="stylesheet" href="css/multi-select.css">
+    <link rel="stylesheet" href="css/kardex.css">
     <!-- Ajustes finales: unifican el aspecto de los componentes anteriores -->
     <link rel="stylesheet" href="css/theme.css">
 </head>
@@ -41,6 +42,10 @@
                 <button type="button" data-lang="es" aria-pressed="true" title="Español">ES</button>
                 <button type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
             </div>
+            <button class="btn btn-quiet" id="kardex-btn" type="button" aria-pressed="false">
+                <i class="fas fa-clipboard-list" aria-hidden="true"></i>
+                <span data-i18n="kx.open">Panel de administrador</span>
+            </button>
             <button class="btn-streamlit" id="streamlit-btn" type="button">
                 <i class="fas fa-chart-line" aria-hidden="true"></i>
                 <span data-i18n="app.history">Análisis histórico</span>
@@ -223,6 +228,161 @@
                 <!-- El contenido del dashboard se generará dinámicamente -->
             </div>
         </section>
+
+        <!-- ============================================================
+             Panel de administrador — KARDEX diario de stock (10 días)
+             ============================================================ -->
+        <section id="kardex-panel" aria-label="Panel de administrador" data-i18n-attr="aria-label:kx.title">
+            <div class="kx-head">
+                <div>
+                    <h2 data-i18n="kx.title">Panel de administrador · KARDEX diario</h2>
+                    <div class="kx-status" id="kx-estado"></div>
+                </div>
+                <div class="kx-head-actions">
+                    <button type="button" class="btn btn-quiet" id="kx-clave-btn">
+                        <i class="fas fa-key" aria-hidden="true"></i>
+                        <span data-i18n="kx.key.button">Clave de acceso</span>
+                    </button>
+                    <button type="button" class="btn btn-quiet" id="kx-volver">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                        <span data-i18n="kx.back">Volver al análisis</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cargar el stock de un día -->
+            <div class="kx-card-box">
+                <h3 data-i18n="kx.capture.title">Cargar el stock de un día</h3>
+                <p class="kx-sub" data-i18n="kx.capture.sub">Copie el stock en Axapta o en el Excel (con la fila de encabezados) y péguelo aquí con Ctrl+V.</p>
+
+                <div class="kx-warning">
+                    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span data-i18n="kx.warning">Guarde el stock solo cuando tenga la seguridad de que todas las hojas de trabajo ya están ingresadas en el sistema. Si falta papeleo por cargar, el día quedará con movimientos que no son reales.</span>
+                </div>
+
+                <div class="kx-capture">
+                    <div class="kx-capture-row">
+                        <div class="kx-field">
+                            <label for="kx-fecha" data-i18n="kx.date">Fecha del stock</label>
+                            <input type="date" id="kx-fecha">
+                        </div>
+                        <div class="kx-field" style="flex: 1 1 320px;">
+                            <label for="kx-paste" data-i18n="kx.paste.label">Pegar el stock</label>
+                            <textarea id="kx-paste" rows="3" spellcheck="false"
+                                placeholder="Haga clic aquí y pulse Ctrl+V"
+                                data-i18n-attr="placeholder:kx.paste.placeholder"></textarea>
+                            <p class="kx-paste-hint" data-i18n="kx.paste.hint">Se leen las mismas columnas que el archivo de Axapta, en español o en inglés y en cualquier orden. Obligatorias: código de artículo e inventario físico.</p>
+                        </div>
+                    </div>
+
+                    <div class="kx-capture-row">
+                        <button type="button" class="btn btn-quiet" id="kx-usar-archivo">
+                            <i class="fas fa-file-import" aria-hidden="true"></i>
+                            <span data-i18n="kx.use.file">Usar el archivo ya cargado</span>
+                        </button>
+                        <button type="button" class="btn btn-quiet" id="kx-limpiar" data-i18n="kx.clear">Limpiar</button>
+                        <button type="button" class="btn btn-primary" id="kx-guardar" disabled>
+                            <i class="fas fa-floppy-disk" aria-hidden="true"></i>
+                            <span data-i18n="kx.save">Guardar este día</span>
+                        </button>
+                    </div>
+
+                    <div id="kx-preview" class="hidden" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <!-- Días guardados -->
+            <div class="kx-card-box">
+                <h3 data-i18n="kx.days.title">Días guardados</h3>
+                <p class="kx-sub" data-i18n="kx.days.sub">Se conservan los últimos 10 días. Al guardar uno nuevo, el más antiguo se elimina.</p>
+                <div id="kx-days"></div>
+            </div>
+
+            <!-- Sin datos todavía -->
+            <div id="kx-empty" class="kx-card-box hidden">
+                <i class="fas fa-calendar-plus" aria-hidden="true"></i>
+                <p data-i18n="kx.empty">Todavía no hay días guardados. Pegue el stock de hoy para empezar el KARDEX.</p>
+            </div>
+
+            <div id="kx-body" class="kx-stack hidden">
+                <!-- Comportamiento diario -->
+                <div class="kx-card-box">
+                    <h3 data-i18n="kx.behavior.title">Comportamiento diario</h3>
+                    <p class="kx-sub" data-i18n="kx.behavior.sub">Cada día se compara con el anterior. La unidad vigilada es el código en un almacén y un pallet concreto; los códigos sin pallet se agrupan aparte.</p>
+
+                    <div class="kx-toolbar">
+                        <div class="kx-field">
+                            <label for="kx-medida" data-i18n="kx.measure.label">Medida</label>
+                            <select class="kx-select" id="kx-medida">
+                                <option value="fisico" data-i18n="kx.measure.physical">Inventario físico</option>
+                                <option value="total" data-i18n="kx.measure.total">Total disponible</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="kx-cards"></div>
+
+                    <div class="kx-charts" style="margin-top: 1rem;">
+                        <div class="kx-chart">
+                            <h4 data-i18n="kx.chart.stock">Stock total por día</h4>
+                            <div class="kx-chart-canvas"><canvas id="kx-chart-stock"></canvas></div>
+                        </div>
+                        <div class="kx-chart">
+                            <h4 data-i18n="kx.chart.neg">Negativos por día</h4>
+                            <div class="kx-chart-canvas"><canvas id="kx-chart-neg"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Movimientos -->
+                <div class="kx-card-box">
+                    <h3 data-i18n="kx.moves.title">Movimientos por pallet y por código</h3>
+                    <p class="kx-sub" data-i18n="kx.moves.sub">Un guion significa que esa unidad no venía en el stock de ese día; para las variaciones se cuenta como cero.</p>
+
+                    <div class="kx-toolbar">
+                        <div class="search-container">
+                            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" class="search-input" id="kx-buscar"
+                                placeholder="Código, nombre o pallet"
+                                data-i18n-attr="placeholder:search.all;aria-label:search.all.label">
+                        </div>
+                        <select class="kx-select" id="kx-tipo" aria-label="Qué unidades mostrar" data-i18n-attr="aria-label:kx.filter.label">
+                            <option value="mov" data-i18n="kx.filter.moved">Solo con movimiento</option>
+                            <option value="neg" data-i18n="kx.filter.neg">Solo en negativo</option>
+                            <option value="nuevoNeg" data-i18n="kx.filter.newNeg">Nuevos en negativo</option>
+                            <option value="resuelto" data-i18n="kx.filter.solved">Negativos resueltos</option>
+                            <option value="conPallet" data-i18n="kx.filter.withPallet">Solo con pallet</option>
+                            <option value="sinPallet" data-i18n="kx.filter.noPallet">Solo sin pallet</option>
+                            <option value="todas" data-i18n="kx.filter.all">Todas las unidades</option>
+                        </select>
+                        <select class="kx-select" id="kx-almacen" aria-label="Filtrar por almacén" data-i18n-attr="aria-label:filter.warehouse.label"></select>
+                        <select class="kx-select" id="kx-orden" aria-label="Ordenar por" data-i18n-attr="aria-label:kx.sort.label">
+                            <option value="movimiento" data-i18n="kx.sort.move">Mayor movimiento</option>
+                            <option value="negativo" data-i18n="kx.sort.neg">Más negativo</option>
+                            <option value="diasNeg" data-i18n="kx.sort.negDays">Más días en negativo</option>
+                            <option value="stock" data-i18n="kx.sort.stock">Más stock</option>
+                            <option value="codigo" data-i18n="kx.sort.code">Código</option>
+                        </select>
+                        <button type="button" class="btn btn-quiet" id="kx-export">
+                            <i class="fas fa-file-csv" aria-hidden="true"></i>
+                            <span data-i18n="kx.export">Exportar CSV</span>
+                        </button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table id="kx-table" class="data-table">
+                            <thead><tr></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <div class="kx-table-foot">
+                        <span class="result-count" id="kx-count" aria-live="polite"></span>
+                        <div id="kx-pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Indicador de carga -->
@@ -330,6 +490,8 @@
         <script defer src="js/multi-select.js"></script>
         <script defer src="js/auth.js"></script>
         <script defer src="js/inventory.js"></script>
+        <script defer src="js/kardex-store.js"></script>
+        <script defer src="js/kardex.js"></script>
         <script defer src="js/ui.js"></script>
         <script defer src="js/charts.js"></script>
         <script defer src="js/charts-enhanced-v2.js"></script>

@@ -675,6 +675,74 @@ Para problemas, bugs o sugerencias:
 
 ---
 
+## 🗂️ Panel de administrador · KARDEX diario (10 días)
+
+Un KARDEX manual del stock: cada día se pega la foto del inventario y la
+herramienta compara día contra día **cada pallet y cada código sin pallet**,
+para ver qué se movió y qué está en negativo.
+
+### Cómo se usa
+
+1. Pulsar **Panel de administrador** en la cabecera.
+2. Comprobar la fecha (viene puesta la de hoy).
+3. Copiar en Axapta o en el Excel el rango **con su fila de encabezados** y
+   pegarlo con `Ctrl+V` en el panel. También sirve el botón
+   *Usar el archivo ya cargado* si el Excel ya está abierto en el análisis.
+4. Revisar el resumen que aparece (filas, códigos, pallets, negativos).
+5. **Guardar este día**. Antes de grabar se pide confirmar que *las hojas de
+   trabajo ya están ingresadas en el sistema*: si falta papeleo por cargar, los
+   movimientos del KARDEX no cuadran.
+
+Reglas:
+
+- Se conservan **10 días**. Al guardar el día 11 se elimina el más antiguo.
+- Si la fecha ya estaba guardada, se pregunta antes de reemplazarla.
+- Las columnas se reconocen igual que en el archivo de Axapta: español o
+  inglés, en cualquier orden. Obligatorias: *Código de artículo* e
+  *Inventario físico*.
+
+### Qué muestra
+
+| Bloque | Para qué sirve |
+|---|---|
+| Comportamiento diario | Stock total por día, negativos por día y variación contra el día anterior |
+| Nuevos en negativo | Pallets o códigos que ayer estaban bien y hoy no |
+| Negativos resueltos | Los que se regularizaron |
+| Movimientos | Tabla de unidad × día, con Δ del último día y Δ de todo el periodo |
+
+La unidad vigilada es **código + almacén + pallet**. Los códigos sin pallet se
+agrupan aparte y se pueden filtrar con *Solo sin pallet*. Un guion en la tabla
+significa que esa unidad no venía en el stock de ese día; para las variaciones
+cuenta como cero. El selector **Medida** cambia entre *Inventario físico* y
+*Total disponible* (esta última descuenta pedidos).
+
+### Dónde se guardan los datos
+
+En **Netlify Blobs**, mediante la función `netlify/functions/kardex.mjs`:
+
+- El stock **no** se sube al repositorio: el código sigue público, las
+  cantidades no, y el historial de Git no engorda.
+- Cada día ocupa del orden de 100 KB; con 10 días, ~1 MB en total.
+- El navegador guarda además una copia en IndexedDB, para abrir el panel al
+  instante y poder consultarlo sin conexión.
+
+### Puesta en marcha en Netlify (una sola vez)
+
+1. En el sitio de Netlify: **Site configuration → Environment variables →
+   Add a variable**.
+2. Crear `KARDEX_CLAVE` con la clave que quiera usar (una sola, compartida con
+   quien deba cargar el stock). Sin esta variable la función responde 503 y el
+   panel trabaja solo con la copia local del navegador.
+3. Volver a desplegar el sitio (la variable se lee en cada ejecución, pero el
+   primer despliegue es el que publica la función).
+4. En el panel, pulsar **Clave de acceso**, escribirla y guardar. Queda
+   recordada en ese navegador.
+
+El límite de 10 días también se aplica en el servidor, así que el almacén nunca
+crece más allá de esos días aunque se guarde desde varios equipos.
+
+---
+
 <div align="center">
 
 **Sistema de Análisis de Inventario v2.1**
