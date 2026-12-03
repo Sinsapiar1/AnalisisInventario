@@ -1473,7 +1473,7 @@
                 cuenta.textContent = t('kx.neg.count', { n: fmt(todas.length), activos: fmt(activos) });
             }
 
-            pintarCifrasNegativos(todas);
+            pintarCifrasNegativos(todas, matriz.columnas);
 
             const zona = $('kx-neg-pagination');
             if (zona) {
@@ -1499,26 +1499,40 @@
          * Cifras de lo que se está viendo: cuánto falta en total, cuántos
          * pallets y cuánto cae de media en cada celda en negativo.
          */
-        function pintarCifrasNegativos(filas) {
+        function pintarCifrasNegativos(filas, columnas) {
             const zona = $('kx-neg-stats');
             if (!zona) return;
             zona.textContent = '';
 
-            let totalNegativo = 0;
+            // Nada se suma entre días: el faltante es el del último día, y el
+            // resto son cuentas (cuántos pallets, cuántos días en negativo).
+            const ultimo = columnas.length - 1;
+            const fechaUltimo = ultimo >= 0 ? columnas[ultimo].fecha : '';
+
+            let faltanteUltimo = 0;
+            let negativosUltimo = 0;
             let celdasNeg = 0;
+            let rachaMayor = 0;
+
             filas.forEach(fila => {
-                fila.valores.forEach(valor => {
-                    if (valor !== null && valor < 0) { totalNegativo += valor; celdasNeg++; }
-                });
+                const valor = fila.valores[ultimo];
+                if (valor !== null && valor !== undefined && valor < 0) {
+                    faltanteUltimo += valor;
+                    negativosUltimo++;
+                }
+                fila.valores.forEach(v => { if (v !== null && v < 0) celdasNeg++; });
+                if (fila.negHoy && fila.diasHabilesNeg > rachaMayor) rachaMayor = fila.diasHabilesNeg;
             });
+
             const pallets = new Set(filas.filter(f => f.pallet).map(f => f.pallet)).size;
-            const promedio = celdasNeg ? totalNegativo / celdasNeg : 0;
 
             [
-                [t('kx.stats.total'), fmt(totalNegativo), t('kx.stats.total.help')],
+                [t('kx.stats.lastDay', { date: fechaUltimo ? fechaCorta(fechaUltimo) : '—' }),
+                 fmt(faltanteUltimo), t('kx.stats.lastDay.help')],
+                [t('kx.stats.negNow'), fmt(negativosUltimo), t('kx.stats.negNow.help')],
                 [t('kx.stats.pallets'), fmt(pallets), t('kx.stats.pallets.help')],
                 [t('kx.stats.cells'), fmt(celdasNeg), t('kx.stats.cells.help')],
-                [t('kx.stats.avg'), fmt(Math.round(promedio * 100) / 100), t('kx.stats.avg.help')]
+                [t('kx.stats.streak'), fmt(rachaMayor), t('kx.stats.streak.help')]
             ].forEach(dato => {
                 const caja = el('div', 'kx-stat');
                 caja.appendChild(el('span', 'kx-stat-label', dato[0]));

@@ -519,8 +519,8 @@
 
         'kx.neg.title': { es: 'Control de negativos', en: 'Negative stock control' },
         'kx.neg.sub': {
-            es: 'Desde cuándo lleva cada producto + pallet en negativo y cuándo dejó de estarlo. Lo normal es que no pase de dos días hábiles.',
-            en: 'Since when each product + pallet has been negative, and when it stopped. Normally it should not take more than two working days.'
+            es: 'Una columna por día: el stock de ese producto + pallet tal cual estaba. Las cantidades no se suman entre días; solo se ve cómo se ha ido comportando. Lo normal es que un negativo no pase de dos días hábiles.',
+            en: 'One column per day: the stock of that product + pallet exactly as it stood. Quantities are never added across days; you just see how it behaved. A negative should normally not last more than two working days.'
         },
         'kx.neg.state.label': { es: 'Estado del negativo', en: 'Negative status' },
         'kx.neg.active': { es: 'Siguen en negativo', en: 'Still negative' },
@@ -533,10 +533,20 @@
         'kx.neg.limit5': { es: 'Plazo: 5 días hábiles', en: 'Limit: 5 working days' },
         'kx.neg.onlyLate': { es: 'Solo fuera de plazo', en: 'Only past the limit' },
         'kx.neg.zeros': { es: 'Celdas vacías como 0', en: 'Empty cells as 0' },
-        'kx.stats.total': { es: 'Total en negativo', en: 'Total negative' },
-        'kx.stats.total.help': {
-            es: 'Suma de todas las celdas en negativo que se están viendo.',
-            en: 'Sum of every negative cell currently shown.'
+        'kx.stats.lastDay': { es: 'Faltante del {date}', en: 'Shortage on {date}' },
+        'kx.stats.lastDay.help': {
+            es: 'Unidades en negativo en el último día guardado. No se suman días entre sí.',
+            en: 'Units in negative on the last saved day. Days are never added together.'
+        },
+        'kx.stats.negNow': { es: 'En negativo ese día', en: 'Negative that day' },
+        'kx.stats.negNow.help': {
+            es: 'Cuántos pallets o códigos estaban en negativo en el último día.',
+            en: 'How many pallets or codes were negative on the last day.'
+        },
+        'kx.stats.streak': { es: 'Más días seguidos', en: 'Longest run' },
+        'kx.stats.streak.help': {
+            es: 'Días hábiles de la racha más larga entre los que siguen en negativo.',
+            en: 'Working days of the longest run among those still negative.'
         },
         'kx.stats.pallets': { es: 'Pallets en vista', en: 'Pallets in view' },
         'kx.stats.pallets.help': {
@@ -545,15 +555,9 @@
         },
         'kx.stats.cells': { es: 'Celdas en negativo', en: 'Negative cells' },
         'kx.stats.cells.help': {
-            es: 'Cuántas veces (pallet × día) hubo un negativo.',
-            en: 'How many times (pallet × day) there was a negative.'
+            es: 'Cuántas veces (pallet × día) hubo un negativo. Es una cuenta, no una suma de cantidades.',
+            en: 'How many times (pallet × day) there was a negative. A count, not a sum of quantities.'
         },
-        'kx.stats.avg': { es: 'Promedio por celda', en: 'Average per cell' },
-        'kx.stats.avg.help': {
-            es: 'Total en negativo dividido entre las celdas en negativo.',
-            en: 'Total negative divided by the negative cells.'
-        },
-
         'kx.neg.since': { es: 'En negativo desde', en: 'Negative since' },
         'kx.neg.workdays': { es: 'Días hábiles', en: 'Working days' },
         'kx.neg.now': { es: 'Stock de hoy', en: 'Stock today' },
@@ -595,7 +599,7 @@
         'kx.col.warehouse': { es: 'Almacén', en: 'Warehouse' },
         'kx.col.pallet': { es: 'Pallet', en: 'Pallet' },
         'kx.col.delta': { es: 'Δ último día', en: 'Δ last day' },
-        'kx.col.deltaTotal': { es: 'Δ en los días', en: 'Δ over the days' },
+        'kx.col.deltaTotal': { es: 'Δ vs primer día', en: 'Δ vs first day' },
         'kx.col.state': { es: 'Estado', en: 'Status' },
         'kx.col.day': { es: 'Día', en: 'Day' },
         'kx.col.onOrder': { es: 'En pedido', en: 'On order' },
