@@ -8,7 +8,9 @@
  * Rutas (todas sobre /.netlify/functions/kardex):
  *   GET    ?indice=1          → resumen de los días guardados (rápido)
  *   GET    ?fecha=YYYY-MM-DD  → un día completo
- *   GET    ?todo=1            → todos los días completos
+ *   GET    ?todo=1            → los días completos que quepan en la respuesta
+ *                               (el límite de Netlify son 6 MB por llamada;
+ *                                los que no caben se listan en 'faltan')
  *   PUT                       → guarda o reemplaza un día y rota a MAX_DIAS
  *   DELETE ?fecha=YYYY-MM-DD  → borra un día
  *
@@ -18,6 +20,8 @@
  */
 
 const MAX_DIAS = 10;
+// Lambda corta las respuestas por encima de 6 MB; se deja margen de sobra
+const TOPE_RESPUESTA = 4.5 * 1024 * 1024;
 const STORE = 'kardex';
 const KEY_INDICE = 'indice';
 const keyDia = fecha => 'dia/' + fecha;
@@ -73,6 +77,8 @@ function sanearDia(cuerpo) {
         guardado: new Date().toISOString(),
         filas: Number(cuerpo.filas) || unidades.length,
         idioma: cuerpo.idioma === 'en' ? 'en' : 'es',
+        // Un día parcial trae solo las filas en negativo (el reporte de negativos)
+        parcial: cuerpo.parcial === true,
         nota: String(cuerpo.nota || '').slice(0, 300),
         resumen: cuerpo.resumen && typeof cuerpo.resumen === 'object' ? cuerpo.resumen : {},
         nombres: nombres,
@@ -86,6 +92,7 @@ function resumirDia(dia) {
         guardado: dia.guardado,
         filas: dia.filas,
         unidades: dia.u.length,
+        parcial: dia.parcial,
         idioma: dia.idioma,
         nota: dia.nota,
         resumen: dia.resumen
@@ -136,12 +143,27 @@ export default async (req) => {
             const indice = ordenar(await leerIndice(store));
 
             if (url.searchParams.get('todo') === '1') {
+                // Una función de Netlify no puede devolver más de 6 MB, así que
+                // se van sumando días hasta acercarse al límite y el resto se
+                // deja para pedirlos de uno en uno con ?fecha=
                 const dias = [];
+                const faltan = [];
+                let tamano = 0;
+
                 for (let i = 0; i < indice.length; i++) {
-                    const dia = await store.get(keyDia(indice[i].fecha), { type: 'json' });
-                    if (dia) dias.push(dia);
+                    const fecha = indice[i].fecha;
+                    if (tamano >= TOPE_RESPUESTA) { faltan.push(fecha); continue; }
+                    const crudo = await store.get(keyDia(fecha), { type: 'text' });
+                    if (!crudo) continue;
+                    if (tamano + crudo.length > TOPE_RESPUESTA && dias.length > 0) {
+                        faltan.push(fecha);
+                        continue;
+                    }
+                    tamano += crudo.length;
+                    try { dias.push(JSON.parse(crudo)); } catch (e) { faltan.push(fecha); }
                 }
-                return json({ dias: dias, max: MAX_DIAS });
+
+                return json({ dias: dias, faltan: faltan, truncado: faltan.length > 0, max: MAX_DIAS });
             }
 
             return json({ indice: indice, max: MAX_DIAS });

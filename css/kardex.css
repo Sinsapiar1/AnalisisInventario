@@ -404,6 +404,56 @@ kbd {
     white-space: nowrap;
 }
 
+/* Con 10 días la tabla se desplaza en horizontal: el encabezado y las dos
+   primeras columnas quedan fijos para no perder de vista qué se está mirando. */
+#kardex-panel .table-wrap {
+    max-height: 72vh;
+    overflow: auto;
+}
+
+#kx-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface-alt);
+}
+
+#kx-table th:nth-child(1),
+#kx-table td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 7rem;
+    background: var(--surface);
+}
+
+#kx-table th:nth-child(2),
+#kx-table td:nth-child(2) {
+    position: sticky;
+    left: 7rem;
+    z-index: 2;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--line);
+}
+
+#kx-table thead th:nth-child(1),
+#kx-table thead th:nth-child(2) {
+    z-index: 4;
+}
+
+#kx-table .kx-row-neg td:nth-child(1),
+#kx-table .kx-row-neg td:nth-child(2) {
+    background: var(--red-soft);
+}
+
+#kx-table tbody tr:hover td:nth-child(1),
+#kx-table tbody tr:hover td:nth-child(2) {
+    background: var(--surface-alt);
+}
+
 #kx-table tbody tr {
     cursor: pointer;
 }
@@ -618,4 +668,83 @@ kbd {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
+}
+
+/* ---------- Control de negativos ---------- */
+
+.kx-check-inline {
+    margin: 0;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.kx-card.is-alerta {
+    border-left-color: var(--amber);
+    background: var(--amber-soft);
+}
+
+.kx-card.is-alerta .kx-card-value {
+    color: #8a5d00;
+}
+
+#kx-neg-table tbody tr {
+    cursor: pointer;
+}
+
+#kx-neg-table tbody tr:hover {
+    background: var(--surface-alt);
+}
+
+#kx-neg-table .kx-row-neg {
+    background: var(--red-soft);
+}
+
+#kx-neg-table .kx-row-alerta {
+    background: var(--amber-soft);
+    box-shadow: inset 3px 0 0 var(--amber);
+}
+
+#kx-neg-table .is-neg {
+    color: var(--red);
+    font-weight: 600;
+}
+
+.kx-tag-alerta {
+    border-color: #f3dca6;
+    background: #fff8e6;
+    color: #8a5d00;
+    font-weight: 600;
+}
+
+/* ---------- Días parciales (solo negativos) ---------- */
+
+.kx-day.is-parcial {
+    border-style: dashed;
+}
+
+.kx-day-tag,
+.kx-tag-parcial {
+    display: inline-block;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--steel);
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0 .4rem;
+}
+
+.kx-tag-parcial {
+    margin-left: .4rem;
+}
+
+.kx-prev-partial {
+    margin-top: .5rem;
+    font-size: .88rem;
+    color: var(--steel);
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: .5rem .6rem;
 }

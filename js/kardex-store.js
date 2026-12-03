@@ -126,17 +126,75 @@
         }
 
         /**
-         * Cargar los días guardados.
-         * @returns {Promise<Object>} - { dias, origen: 'nube'|'local', aviso }
+         * Descargar varios días, de cuatro en cuatro.
+         * Se piden de uno en uno a propósito: una función de Netlify no puede
+         * devolver más de 6 MB por llamada, y con 15.000 filas diarias los diez
+         * días juntos pasan de ese límite.
          */
-        function cargar() {
+        function descargarDias(fechas, alAvanzar) {
+            const pendientes = fechas.slice();
+            const obtenidos = [];
+            const total = pendientes.length;
+            let hechos = 0;
+
+            function siguiente() {
+                if (pendientes.length === 0) return Promise.resolve();
+                const fecha = pendientes.shift();
+                return pedir('?fecha=' + encodeURIComponent(fecha))
+                    .then(cuerpo => { if (cuerpo.dia) obtenidos.push(cuerpo.dia); })
+                    .catch(() => { /* ese día se queda fuera, los demás siguen */ })
+                    .then(() => {
+                        hechos++;
+                        if (alAvanzar) alAvanzar(hechos, total);
+                        return siguiente();
+                    });
+            }
+
+            const hilos = [];
+            for (let i = 0; i < Math.min(4, total); i++) hilos.push(siguiente());
+            return Promise.all(hilos).then(() => obtenidos);
+        }
+
+        /**
+         * Cargar los días guardados.
+         *
+         * Primero el índice (ligero) y después solo los días que falten en la
+         * copia local o que hayan cambiado en el servidor; lo ya descargado se
+         * reutiliza, así que abrir el panel otro día solo baja el día nuevo.
+         *
+         * @param {Function} [alAvanzar] - Progreso de la descarga (hechos, total)
+         * @returns {Promise<Object>} - { dias, origen, aviso, descargados }
+         */
+        function cargar(alAvanzar) {
             if (!tieneClave()) {
                 return leerLocal().then(dias => ({ dias: ordenar(dias), origen: 'local', aviso: 'sin-clave' }));
             }
-            return pedir('?todo=1')
+
+            return pedir('?indice=1')
                 .then(cuerpo => {
-                    const dias = ordenar(cuerpo.dias || []);
-                    return escribirLocal(dias).then(() => ({ dias: dias, origen: 'nube', aviso: '' }));
+                    const indice = ordenar(cuerpo.indice || []);
+                    return leerLocal().then(locales => {
+                        const porFecha = new Map();
+                        locales.forEach(dia => porFecha.set(dia.fecha, dia));
+
+                        const faltan = indice.filter(resumen => {
+                            const local = porFecha.get(resumen.fecha);
+                            return !local || local.guardado !== resumen.guardado || !local.u;
+                        }).map(resumen => resumen.fecha);
+
+                        return descargarDias(faltan, alAvanzar).then(nuevos => {
+                            nuevos.forEach(dia => porFecha.set(dia.fecha, dia));
+                            const dias = indice
+                                .map(resumen => porFecha.get(resumen.fecha))
+                                .filter(dia => dia && dia.u);
+                            return escribirLocal(dias).then(() => ({
+                                dias: ordenar(dias),
+                                origen: 'nube',
+                                aviso: dias.length < indice.length ? 'incompleto' : '',
+                                descargados: nuevos.length
+                            }));
+                        });
+                    });
                 })
                 .catch(error => leerLocal().then(dias => ({
                     dias: ordenar(dias),
@@ -218,6 +276,7 @@
             tieneClave,
             probarClave,
             cargar,
+            descargarDias,
             guardar,
             borrar,
             leerLocal
