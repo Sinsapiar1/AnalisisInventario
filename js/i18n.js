@@ -402,6 +402,14 @@
             es: 'Aparecen como «{ejemplo}» en vez del número completo: Excel los convirtió y ya no identifican al pallet. Pegue el stock directamente desde Axapta, o en Excel dé formato de Texto a la columna de ID de pallet antes de copiar.',
             en: 'They show as “{ejemplo}” instead of the full number: Excel converted them and they no longer identify the pallet. Paste the stock straight from Axapta, or format the pallet ID column as Text in Excel before copying.'
         },
+        'kx.pallet.rounded': {
+            es: '{n} ID de pallet vienen redondeados y ya no distinguen un pallet de otro',
+            en: '{n} pallet IDs are rounded and no longer tell one pallet from another'
+        },
+        'kx.pallet.rounded.detail': {
+            es: 'Aparecen como «{ejemplo}», con los últimos dígitos en cero. Excel los guardó como número y perdió el final; cambiar el formato ya no los recupera. Copie de Axapta y pegue aquí directamente, sin pasar por Excel; si tiene que usar Excel, dé formato de Texto a la columna ANTES de pegar los datos.',
+            en: 'They show as “{ejemplo}”, with the last digits turned into zeros. Excel stored them as numbers and lost the ending; changing the format no longer brings it back. Copy from Axapta and paste here directly, without going through Excel; if you must use Excel, format the column as Text BEFORE pasting the data.'
+        },
         'kx.paste.nothing': { es: 'No hay nada pegado', en: 'Nothing has been pasted' },
         'kx.paste.nothing.detail': {
             es: 'Copie el stock en Axapta y péguelo con Ctrl+V en el cuadro.',
