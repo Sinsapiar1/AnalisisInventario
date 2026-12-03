@@ -607,7 +607,33 @@
                 fuente ? fuente.campos : null);
         }
 
+        // 2,9E+10 en vez de 29002502916: Excel convirtió el ID de pallet a número
+        // y el identificador se perdió. No se puede recuperar, así que no se acepta.
+        const PALLET_CIENTIFICO = /^\s*\d+(?:[.,]\d+)?\s*[eE]\s*\+?\s*\d+\s*$/;
+
+        function palletsRotos(items) {
+            let rotos = 0;
+            const ejemplos = [];
+            items.forEach(item => {
+                const pallet = String(item.palletId || '');
+                if (pallet && PALLET_CIENTIFICO.test(pallet)) {
+                    rotos++;
+                    if (ejemplos.length < 3 && ejemplos.indexOf(pallet) === -1) ejemplos.push(pallet);
+                }
+            });
+            return { rotos: rotos, ejemplos: ejemplos };
+        }
+
         function usarItems(items, idioma, nota, campos) {
+            const roto = palletsRotos(items);
+            if (roto.rotos > 0) {
+                InventorySystem.Utils.showError(
+                    t('kx.pallet.broken', { n: fmt(roto.rotos) }),
+                    t('kx.pallet.broken.detail', { ejemplo: roto.ejemplos[0] })
+                );
+                return;
+            }
+
             const campoFecha = $('kx-fecha');
             const fecha = campoFecha && campoFecha.value ? campoFecha.value : hoyISO();
             parcialManual = undefined;   // cada pegado se evalúa de nuevo

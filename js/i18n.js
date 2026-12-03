@@ -394,6 +394,14 @@
             es: '{n} líneas pegadas. Pulse «1 · Incluir lo pegado» para leerlas.',
             en: '{n} lines pasted. Press “1 · Include what was pasted” to read them.'
         },
+        'kx.pallet.broken': {
+            es: '{n} ID de pallet llegaron en notación científica',
+            en: '{n} pallet IDs arrived in scientific notation'
+        },
+        'kx.pallet.broken.detail': {
+            es: 'Aparecen como «{ejemplo}» en vez del número completo: Excel los convirtió y ya no identifican al pallet. Pegue el stock directamente desde Axapta, o en Excel dé formato de Texto a la columna de ID de pallet antes de copiar.',
+            en: 'They show as “{ejemplo}” instead of the full number: Excel converted them and they no longer identify the pallet. Paste the stock straight from Axapta, or format the pallet ID column as Text in Excel before copying.'
+        },
         'kx.paste.nothing': { es: 'No hay nada pegado', en: 'Nothing has been pasted' },
         'kx.paste.nothing.detail': {
             es: 'Copie el stock en Axapta y péguelo con Ctrl+V en el cuadro.',
