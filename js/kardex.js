@@ -607,29 +607,48 @@
                 fuente ? fuente.campos : null);
         }
 
-        // 2,9E+10 en vez de 29002502916: Excel convirtió el ID de pallet a número
-        // y el identificador se perdió. No se puede recuperar, así que no se acepta.
+        /* El ID de pallet se estropea al pasar por Excel de dos maneras:
+           - 2,9E+10 en vez de 29002502916 (notación científica), o
+           - 29000000000, ya redondeado, que parece bueno pero no lo es y
+             fundiría en uno todos los pallets de un código.
+           En los dos casos el número original se perdió y no hay vuelta atrás. */
         const PALLET_CIENTIFICO = /^\s*\d+(?:[.,]\d+)?\s*[eE]\s*\+?\s*\d+\s*$/;
+        const PALLET_REDONDEADO = /^\d{9,}$/;
 
         function palletsRotos(items) {
-            let rotos = 0;
-            const ejemplos = [];
+            const cientificos = [];
+            const redondeados = [];
+
             items.forEach(item => {
-                const pallet = String(item.palletId || '');
-                if (pallet && PALLET_CIENTIFICO.test(pallet)) {
-                    rotos++;
-                    if (ejemplos.length < 3 && ejemplos.indexOf(pallet) === -1) ejemplos.push(pallet);
+                const pallet = String(item.palletId || '').trim();
+                if (!pallet) return;
+                if (PALLET_CIENTIFICO.test(pallet)) {
+                    cientificos.push(pallet);
+                } else if (PALLET_REDONDEADO.test(pallet) && /0{5,}$/.test(pallet)) {
+                    redondeados.push(pallet);
                 }
             });
-            return { rotos: rotos, ejemplos: ejemplos };
+
+            return {
+                cientificos: cientificos.length,
+                redondeados: redondeados.length,
+                rotos: cientificos.length + redondeados.length,
+                ejemplo: cientificos[0] || redondeados[0] || '',
+                distintos: new Set(redondeados).size
+            };
         }
 
         function usarItems(items, idioma, nota, campos) {
             const roto = palletsRotos(items);
             if (roto.rotos > 0) {
+                const redondeado = roto.redondeados > roto.cientificos;
                 InventorySystem.Utils.showError(
-                    t('kx.pallet.broken', { n: fmt(roto.rotos) }),
-                    t('kx.pallet.broken.detail', { ejemplo: roto.ejemplos[0] })
+                    t(redondeado ? 'kx.pallet.rounded' : 'kx.pallet.broken', {
+                        n: fmt(roto.rotos),
+                        distintos: fmt(roto.distintos)
+                    }),
+                    t(redondeado ? 'kx.pallet.rounded.detail' : 'kx.pallet.broken.detail',
+                        { ejemplo: roto.ejemplo })
                 );
                 return;
             }
