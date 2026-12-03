@@ -71,6 +71,14 @@ document.addEventListener('DOMContentLoaded', function() {
         console.log('Módulo Export registrado, se inicializará cuando el usuario inicie sesión');
     }
     
+    // Panel de administrador: KARDEX diario de stock
+    if (InventorySystem.Kardex) {
+        InventorySystem.Kardex.init();
+        console.log('Módulo Kardex inicializado correctamente');
+    } else {
+        console.error('Error: Módulo Kardex no está disponible');
+    }
+
     console.log('Sistema inicializado correctamente');
 });
 

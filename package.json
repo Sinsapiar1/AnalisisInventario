@@ -1,0 +1,10 @@
+{
+  "name": "analisis-inventario",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Análisis de inventario de Axapta y KARDEX diario de stock (10 días).",
+  "license": "SEE LICENSE IN LICENSE",
+  "dependencies": {
+    "@netlify/blobs": "*"
+  }
+}

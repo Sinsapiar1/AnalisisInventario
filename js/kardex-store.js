@@ -1,0 +1,226 @@
+/**
+ * Almacenamiento del KARDEX diario.
+ *
+ * Dónde viven los datos:
+ *   - En Netlify Blobs, a través de /.netlify/functions/kardex, para que los
+ *     10 días estén disponibles desde cualquier equipo y NO queden en el
+ *     repositorio público ni en el historial de Git.
+ *   - Copia local en IndexedDB, para abrir el panel al instante y poder
+ *     consultarlo aunque el sitio esté sin conexión.
+ *
+ * La clave de administrador (variable KARDEX_CLAVE en Netlify) se guarda en
+ * este navegador y viaja en la cabecera 'x-kardex-clave'. Si no hay clave o la
+ * función no responde, el panel sigue funcionando solo con la copia local.
+ */
+(function(InventorySystem) {
+    'use strict';
+
+    InventorySystem.KardexStore = (function() {
+        const MAX_DIAS = 10;
+        const ENDPOINT = '/.netlify/functions/kardex';
+        const CLAVE_KEY = 'kardex-clave';
+
+        const DB_NAME = 'analisis-inventario';
+        const STORE_NAME = 'estado';
+        const DB_KEY = 'kardex';
+
+        /* ---------- Clave de administrador ---------- */
+
+        function getClave() {
+            try { return localStorage.getItem(CLAVE_KEY) || ''; } catch (e) { return ''; }
+        }
+
+        function setClave(valor) {
+            try {
+                if (valor) localStorage.setItem(CLAVE_KEY, valor);
+                else localStorage.removeItem(CLAVE_KEY);
+            } catch (e) { /* sin acceso a localStorage */ }
+        }
+
+        function tieneClave() {
+            return getClave() !== '';
+        }
+
+        /* ---------- Copia local (IndexedDB) ---------- */
+
+        function abrirDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) { reject(new Error('IndexedDB no disponible')); return; }
+                const peticion = indexedDB.open(DB_NAME, 1);
+                peticion.onupgradeneeded = () => {
+                    if (!peticion.result.objectStoreNames.contains(STORE_NAME)) {
+                        peticion.result.createObjectStore(STORE_NAME);
+                    }
+                };
+                peticion.onsuccess = () => resolve(peticion.result);
+                peticion.onerror = () => reject(peticion.error);
+            });
+        }
+
+        function leerLocal() {
+            return abrirDB().then(db => new Promise(resolve => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const peticion = tx.objectStore(STORE_NAME).get(DB_KEY);
+                peticion.onsuccess = () => {
+                    db.close();
+                    const guardado = peticion.result;
+                    resolve(guardado && Array.isArray(guardado.dias) ? guardado.dias : []);
+                };
+                peticion.onerror = () => { db.close(); resolve([]); };
+            })).catch(() => []);
+        }
+
+        function escribirLocal(dias) {
+            return abrirDB().then(db => new Promise(resolve => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put({ dias: dias, sincronizado: new Date().toISOString() }, DB_KEY);
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onerror = () => { db.close(); resolve(false); };
+            })).catch(() => false);
+        }
+
+        /* ---------- Función de Netlify ---------- */
+
+        function pedir(ruta, opciones) {
+            const config = Object.assign({ headers: {} }, opciones || {});
+            config.headers = Object.assign({ 'x-kardex-clave': getClave() }, config.headers);
+            return fetch(ENDPOINT + (ruta || ''), config).then(respuesta =>
+                respuesta.text().then(texto => {
+                    let cuerpo = {};
+                    try { cuerpo = texto ? JSON.parse(texto) : {}; } catch (e) { cuerpo = { error: 'respuesta' }; }
+                    if (!respuesta.ok) {
+                        const fallo = new Error(cuerpo.mensaje || cuerpo.error || ('HTTP ' + respuesta.status));
+                        fallo.codigo = cuerpo.error || ('http-' + respuesta.status);
+                        fallo.estado = respuesta.status;
+                        fallo.datos = cuerpo;
+                        throw fallo;
+                    }
+                    return cuerpo;
+                })
+            );
+        }
+
+        /**
+         * Comprobar una clave contra la función (sin guardarla todavía)
+         * @returns {Promise<Object>} - { ok, codigo, mensaje }
+         */
+        function probarClave(clave) {
+            return fetch(ENDPOINT + '?indice=1', { headers: { 'x-kardex-clave': clave } })
+                .then(respuesta => respuesta.text().then(texto => {
+                    let cuerpo = {};
+                    try { cuerpo = texto ? JSON.parse(texto) : {}; } catch (e) { /* sin cuerpo */ }
+                    return {
+                        ok: respuesta.ok,
+                        estado: respuesta.status,
+                        codigo: cuerpo.error || '',
+                        mensaje: cuerpo.mensaje || ''
+                    };
+                }))
+                .catch(error => ({ ok: false, estado: 0, codigo: 'red', mensaje: String(error.message || error) }));
+        }
+
+        /* ---------- Operaciones del panel ---------- */
+
+        function ordenar(dias) {
+            return dias.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+        }
+
+        /**
+         * Cargar los días guardados.
+         * @returns {Promise<Object>} - { dias, origen: 'nube'|'local', aviso }
+         */
+        function cargar() {
+            if (!tieneClave()) {
+                return leerLocal().then(dias => ({ dias: ordenar(dias), origen: 'local', aviso: 'sin-clave' }));
+            }
+            return pedir('?todo=1')
+                .then(cuerpo => {
+                    const dias = ordenar(cuerpo.dias || []);
+                    return escribirLocal(dias).then(() => ({ dias: dias, origen: 'nube', aviso: '' }));
+                })
+                .catch(error => leerLocal().then(dias => ({
+                    dias: ordenar(dias),
+                    origen: 'local',
+                    aviso: error.codigo || 'red',
+                    mensaje: error.message
+                })));
+        }
+
+        /**
+         * Guardar (o reemplazar) un día.
+         * @param {Object} dia - Foto del stock ya preparada
+         * @param {boolean} reemplazar - true para sobrescribir una fecha existente
+         * @returns {Promise<Object>} - { origen, reemplazado, eliminados, dias }
+         */
+        function guardar(dia, reemplazar) {
+            const cuerpo = Object.assign({}, dia, { reemplazar: !!reemplazar });
+
+            function guardarLocal(resultadoNube) {
+                return leerLocal().then(dias => {
+                    const sinEsaFecha = dias.filter(d => d.fecha !== dia.fecha);
+                    const todos = ordenar(sinEsaFecha.concat([dia]));
+                    const vivos = todos.slice(0, MAX_DIAS);
+                    const eliminados = todos.slice(MAX_DIAS).map(d => d.fecha);
+                    return escribirLocal(vivos).then(() => ({
+                        origen: resultadoNube ? 'nube' : 'local',
+                        reemplazado: resultadoNube ? !!resultadoNube.reemplazado : sinEsaFecha.length !== dias.length,
+                        eliminados: resultadoNube ? (resultadoNube.eliminados || []) : eliminados,
+                        dias: vivos
+                    }));
+                });
+            }
+
+            if (!tieneClave()) {
+                return guardarLocal(null).then(resultado => {
+                    resultado.aviso = 'sin-clave';
+                    return resultado;
+                });
+            }
+
+            return pedir('', {
+                method: 'PUT',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(cuerpo)
+            }).then(respuesta => guardarLocal(respuesta))
+              .catch(error => {
+                  if (error.codigo === 'duplicado') throw error;
+                  if (error.codigo === 'clave') throw error;
+                  // Sin nube (función caída o sitio local): al menos no perder el día
+                  return guardarLocal(null).then(resultado => {
+                      resultado.aviso = error.codigo || 'red';
+                      resultado.mensaje = error.message;
+                      return resultado;
+                  });
+              });
+        }
+
+        /**
+         * Borrar un día
+         */
+        function borrar(fecha) {
+            function borrarLocal(origen) {
+                return leerLocal()
+                    .then(dias => escribirLocal(dias.filter(d => d.fecha !== fecha)).then(() => ({ origen: origen })));
+            }
+            if (!tieneClave()) return borrarLocal('local');
+            return pedir('?fecha=' + encodeURIComponent(fecha), { method: 'DELETE' })
+                .then(() => borrarLocal('nube'))
+                .catch(error => borrarLocal('local').then(r => {
+                    r.aviso = error.codigo || 'red';
+                    return r;
+                }));
+        }
+
+        return {
+            MAX_DIAS,
+            getClave,
+            setClave,
+            tieneClave,
+            probarClave,
+            cargar,
+            guardar,
+            borrar,
+            leerLocal
+        };
+    })();
+})(window.InventorySystem || (window.InventorySystem = {}));

@@ -859,12 +859,38 @@
             return lastUpdate;
         }
         
+        /**
+         * Analizar filas ya leídas (por ejemplo, pegadas desde el portapapeles)
+         * con el mismo reconocimiento de columnas que los archivos de Axapta.
+         * @param {Array<Array>} rows - Filas de celdas, con su fila de encabezados
+         * @returns {Object} - { valid, matched, language, headerRow, missing, items }
+         */
+        function parseRows(rows) {
+            const header = findHeader(rows || []);
+            if (!header) {
+                return { valid: false, matched: 0, language: 'es', headerRow: 0, missing: [], items: [] };
+            }
+            const englishNames = { code: 'Item number', physicalInventory: 'Physical stock' };
+            const missing = (header.missingRequired || []).map(field =>
+                t('msg.missing.item', { es: COLUMN_ALIASES[field].label, en: englishNames[field] })
+            );
+            return {
+                valid: !!header.valid,
+                matched: header.matched,
+                language: header.language,
+                headerRow: header.rowIndex + 1,
+                missing: missing,
+                items: header.valid ? buildItems(rows, header) : []
+            };
+        }
+
         // Exportar funciones públicas
         return {
             init,
             uploadFile,
             loadFile,
             clearData,
+            parseRows,
             refreshLanguage,
             getSourceInfo: function() { return sourceInfo; },
             analyzeData,

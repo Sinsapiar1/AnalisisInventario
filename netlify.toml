@@ -1,0 +1,7 @@
+# Sitio estático en la raíz del repositorio + función del panel de administrador.
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
