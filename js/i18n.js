@@ -532,6 +532,28 @@
         'kx.neg.limit3': { es: 'Plazo: 3 días hábiles', en: 'Limit: 3 working days' },
         'kx.neg.limit5': { es: 'Plazo: 5 días hábiles', en: 'Limit: 5 working days' },
         'kx.neg.onlyLate': { es: 'Solo fuera de plazo', en: 'Only past the limit' },
+        'kx.neg.zeros': { es: 'Celdas vacías como 0', en: 'Empty cells as 0' },
+        'kx.stats.total': { es: 'Total en negativo', en: 'Total negative' },
+        'kx.stats.total.help': {
+            es: 'Suma de todas las celdas en negativo que se están viendo.',
+            en: 'Sum of every negative cell currently shown.'
+        },
+        'kx.stats.pallets': { es: 'Pallets en vista', en: 'Pallets in view' },
+        'kx.stats.pallets.help': {
+            es: 'Pallets distintos entre las filas filtradas.',
+            en: 'Distinct pallets among the filtered rows.'
+        },
+        'kx.stats.cells': { es: 'Celdas en negativo', en: 'Negative cells' },
+        'kx.stats.cells.help': {
+            es: 'Cuántas veces (pallet × día) hubo un negativo.',
+            en: 'How many times (pallet × day) there was a negative.'
+        },
+        'kx.stats.avg': { es: 'Promedio por celda', en: 'Average per cell' },
+        'kx.stats.avg.help': {
+            es: 'Total en negativo dividido entre las celdas en negativo.',
+            en: 'Total negative divided by the negative cells.'
+        },
+
         'kx.neg.since': { es: 'En negativo desde', en: 'Negative since' },
         'kx.neg.workdays': { es: 'Días hábiles', en: 'Working days' },
         'kx.neg.now': { es: 'Stock de hoy', en: 'Stock today' },

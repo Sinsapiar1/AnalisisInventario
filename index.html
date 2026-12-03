@@ -364,6 +364,10 @@
                             <input type="checkbox" id="kx-neg-alerta">
                             <span data-i18n="kx.neg.onlyLate">Solo fuera de plazo</span>
                         </label>
+                        <label class="kx-check kx-check-inline">
+                            <input type="checkbox" id="kx-neg-ceros">
+                            <span data-i18n="kx.neg.zeros">Celdas vacías como 0</span>
+                        </label>
                         <button type="button" class="btn btn-quiet" id="kx-neg-export">
                             <i class="fas fa-file-csv" aria-hidden="true"></i>
                             <span data-i18n="kx.export">Exportar CSV</span>
@@ -381,6 +385,8 @@
                         <span class="result-count" id="kx-neg-count" aria-live="polite"></span>
                         <div id="kx-neg-pagination"></div>
                     </div>
+
+                    <div id="kx-neg-stats"></div>
                 </div>
 
                 <!-- Movimientos -->
