@@ -42,6 +42,7 @@
             umbral: 2,           // días hábiles que se consideran normales
             almacen: '',
             busqueda: '',
+            ceros: false,       // mostrar las celdas vacías como 0
             pagina: 1
         };
         let vista = {
@@ -1367,13 +1368,30 @@
             const desde = (vistaNeg.pagina - 1) * FILAS_POR_PAGINA;
             const visibles = todas.slice(desde, desde + FILAS_POR_PAGINA);
 
+            // Mapa de calor: la celda más negativa de la vista marca la intensidad
+            let masNegativo = 0;
+            visibles.forEach(fila => {
+                fila.valores.forEach(valor => {
+                    if (valor !== null && valor < 0 && Math.abs(valor) > masNegativo) masNegativo = Math.abs(valor);
+                });
+            });
+
             const cabecera = tabla.querySelector('thead tr');
             cabecera.textContent = '';
-            [
-                t('kx.col.code'), t('kx.col.name'), t('kx.col.warehouse'), t('kx.col.pallet'),
-                t('kx.neg.since'), t('kx.neg.workdays'), t('kx.neg.now'), t('kx.col.state')
-            ].forEach((titulo, indice) => {
-                const celda = el('th', indice >= 5 ? 'num' : '', titulo);
+            [t('kx.col.code'), t('kx.col.name'), t('kx.col.warehouse'), t('kx.col.pallet')]
+                .forEach(titulo => {
+                    const celda = el('th', '', titulo);
+                    celda.scope = 'col';
+                    cabecera.appendChild(celda);
+                });
+            matriz.columnas.forEach(dia => {
+                const celda = el('th', 'num', fechaCorta(dia.fecha));
+                celda.scope = 'col';
+                celda.title = fechaLarga(dia.fecha) + (dia.parcial ? ' · ' + t('kx.day.partial') : '');
+                cabecera.appendChild(celda);
+            });
+            [t('kx.neg.since'), t('kx.neg.workdays'), t('kx.col.state')].forEach((titulo, indice) => {
+                const celda = el('th', indice < 2 ? 'num' : '', titulo);
                 celda.scope = 'col';
                 cabecera.appendChild(celda);
             });
@@ -1391,15 +1409,35 @@
                 tr.appendChild(el('td', '', fila.nombre || '—'));
                 tr.appendChild(el('td', '', fila.almacen || '—'));
                 tr.appendChild(el('td', '', fila.pallet || t('kx.row.noPallet')));
-                tr.appendChild(el('td', '', fila.negDesde ? fechaCorta(fila.negDesde) : '—'));
+
+                // Una columna por día, en rojo según lo negativo que esté
+                fila.valores.forEach((valor, indice) => {
+                    const celda = el('td', 'num');
+                    if (valor === null || valor === undefined) {
+                        if (vistaNeg.ceros) {
+                            celda.textContent = '0';
+                            celda.classList.add('kx-muted');
+                        } else {
+                            celda.textContent = '';
+                        }
+                        const esParcial = matriz.columnas[indice] && matriz.columnas[indice].parcial;
+                        celda.title = t(esParcial ? 'kx.cell.unknown' : 'kx.cell.absent');
+                    } else {
+                        celda.textContent = fmt(valor);
+                        if (valor < 0) {
+                            const intensidad = masNegativo ? Math.abs(valor) / masNegativo : 0;
+                            celda.style.backgroundColor = 'rgba(196, 40, 28, ' + (0.12 + 0.55 * intensidad).toFixed(2) + ')';
+                            celda.classList.add('kx-celda-neg');
+                        }
+                    }
+                    tr.appendChild(celda);
+                });
+
+                tr.appendChild(el('td', 'num', fila.negDesde ? fechaCorta(fila.negDesde) : '—'));
 
                 const dias = el('td', 'num', fmt(fila.diasHabilesNeg));
                 if (alerta) dias.classList.add('is-neg');
                 tr.appendChild(dias);
-
-                const ahora = el('td', 'num', fila.presente || fila.negHoy ? fmt(fila.actual) : '—');
-                if (fila.actual < 0) ahora.classList.add('is-neg');
-                tr.appendChild(ahora);
 
                 const estado = el('td');
                 if (alerta) {
@@ -1424,7 +1462,7 @@
                 const tr = el('tr');
                 const celda = el('td', 'kx-muted', t(vistaNeg.estado === 'activos'
                     ? 'kx.neg.none' : 'kx.table.empty'));
-                celda.colSpan = 8;
+                celda.colSpan = 7 + matriz.columnas.length;
                 tr.appendChild(celda);
                 cuerpo.appendChild(tr);
             }
@@ -1434,6 +1472,8 @@
                 const activos = matriz.filas.filter(f => f.negHoy).length;
                 cuenta.textContent = t('kx.neg.count', { n: fmt(todas.length), activos: fmt(activos) });
             }
+
+            pintarCifrasNegativos(todas, matriz.columnas);
 
             const zona = $('kx-neg-pagination');
             if (zona) {
@@ -1453,6 +1493,53 @@
                     zona.appendChild(boton('›', vistaNeg.pagina + 1, false, vistaNeg.pagina === paginas));
                 }
             }
+        }
+
+        /**
+         * Cifras de lo que se está viendo: cuánto falta en total, cuántos
+         * pallets y cuánto cae de media en cada celda en negativo.
+         */
+        function pintarCifrasNegativos(filas, columnas) {
+            const zona = $('kx-neg-stats');
+            if (!zona) return;
+            zona.textContent = '';
+
+            // Nada se suma entre días: el faltante es el del último día, y el
+            // resto son cuentas (cuántos pallets, cuántos días en negativo).
+            const ultimo = columnas.length - 1;
+            const fechaUltimo = ultimo >= 0 ? columnas[ultimo].fecha : '';
+
+            let faltanteUltimo = 0;
+            let negativosUltimo = 0;
+            let celdasNeg = 0;
+            let rachaMayor = 0;
+
+            filas.forEach(fila => {
+                const valor = fila.valores[ultimo];
+                if (valor !== null && valor !== undefined && valor < 0) {
+                    faltanteUltimo += valor;
+                    negativosUltimo++;
+                }
+                fila.valores.forEach(v => { if (v !== null && v < 0) celdasNeg++; });
+                if (fila.negHoy && fila.diasHabilesNeg > rachaMayor) rachaMayor = fila.diasHabilesNeg;
+            });
+
+            const pallets = new Set(filas.filter(f => f.pallet).map(f => f.pallet)).size;
+
+            [
+                [t('kx.stats.lastDay', { date: fechaUltimo ? fechaCorta(fechaUltimo) : '—' }),
+                 fmt(faltanteUltimo), t('kx.stats.lastDay.help')],
+                [t('kx.stats.negNow'), fmt(negativosUltimo), t('kx.stats.negNow.help')],
+                [t('kx.stats.pallets'), fmt(pallets), t('kx.stats.pallets.help')],
+                [t('kx.stats.cells'), fmt(celdasNeg), t('kx.stats.cells.help')],
+                [t('kx.stats.streak'), fmt(rachaMayor), t('kx.stats.streak.help')]
+            ].forEach(dato => {
+                const caja = el('div', 'kx-stat');
+                caja.appendChild(el('span', 'kx-stat-label', dato[0]));
+                caja.appendChild(el('span', 'kx-stat-value', dato[1]));
+                caja.title = dato[2];
+                zona.appendChild(caja);
+            });
         }
 
         /* ===================== Exportar ===================== */
@@ -1494,11 +1581,10 @@
             const filas = filasNegativos(matriz);
             const sep = InventorySystem.I18n.getLang() === 'en' ? ',' : ';';
 
-            const cabecera = [
-                t('kx.col.code'), t('kx.col.name'), t('kx.col.warehouse'), t('kx.col.pallet'),
-                t('kx.neg.since'), t('kx.neg.workdays'), t('kx.neg.now'),
-                t('kx.neg.solvedOnCol'), t('kx.col.state')
-            ];
+            const cabecera = [t('kx.col.code'), t('kx.col.name'), t('kx.col.warehouse'), t('kx.col.pallet')]
+                .concat(matriz.columnas.map(d => d.fecha))
+                .concat([t('kx.neg.since'), t('kx.neg.workdays'), t('kx.neg.now'),
+                    t('kx.neg.solvedOnCol'), t('kx.col.state')]);
             const escapar = valor => {
                 const texto = String(valor === null || valor === undefined ? '' : valor);
                 return /["\n;,]/.test(texto) ? '"' + texto.replace(/"/g, '""') + '"' : texto;
@@ -1514,11 +1600,11 @@
 
             const lineas = [cabecera.map(escapar).join(sep)];
             filas.forEach(fila => {
-                lineas.push([
-                    fila.codigo, fila.nombre, fila.almacen, fila.pallet,
-                    fila.negDesde, fila.diasHabilesNeg, fila.actual,
-                    fila.resueltoEn, estadoDe(fila)
-                ].map(escapar).join(sep));
+                lineas.push([fila.codigo, fila.nombre, fila.almacen, fila.pallet]
+                    .concat(fila.valores.map(v => (v === null ? (vistaNeg.ceros ? 0 : '') : v)))
+                    .concat([fila.negDesde, fila.diasHabilesNeg, fila.actual,
+                        fila.resueltoEn, estadoDe(fila)])
+                    .map(escapar).join(sep));
             });
 
             const blob = new Blob(['\ufeff' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -1616,6 +1702,11 @@
                     render();
                 }, 250));
             }
+            const negCeros = $('kx-neg-ceros');
+            if (negCeros) negCeros.addEventListener('change', () => {
+                vistaNeg.ceros = negCeros.checked;
+                render();
+            });
             const negExport = $('kx-neg-export');
             if (negExport) negExport.addEventListener('click', exportarNegativosCSV);
 

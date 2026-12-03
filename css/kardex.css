@@ -424,6 +424,10 @@ kbd {
     left: 0;
     z-index: 2;
     width: 7rem;
+    min-width: 7rem;
+    max-width: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
     background: var(--surface);
 }
 
@@ -432,7 +436,9 @@ kbd {
     position: sticky;
     left: 7rem;
     z-index: 2;
-    max-width: 18rem;
+    width: 16rem;
+    min-width: 16rem;
+    max-width: 16rem;
     overflow: hidden;
     text-overflow: ellipsis;
     background: var(--surface);
@@ -765,4 +771,100 @@ kbd {
 
 .kx-day.is-local {
     border-style: dotted;
+}
+
+/* ---------- Pivot de negativos: pallet × día ---------- */
+
+#kx-neg-table th,
+#kx-neg-table td {
+    white-space: nowrap;
+}
+
+#kardex-panel .table-wrap {
+    max-height: 72vh;
+    overflow: auto;
+}
+
+#kx-neg-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface-alt);
+}
+
+#kx-neg-table th:nth-child(1),
+#kx-neg-table td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 7rem;
+    min-width: 7rem;
+    max-width: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--surface);
+}
+
+#kx-neg-table th:nth-child(2),
+#kx-neg-table td:nth-child(2) {
+    position: sticky;
+    left: 7rem;
+    z-index: 2;
+    width: 16rem;
+    min-width: 16rem;
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--line);
+}
+
+#kx-neg-table thead th:nth-child(1),
+#kx-neg-table thead th:nth-child(2) {
+    z-index: 4;
+}
+
+#kx-neg-table .kx-row-neg td:nth-child(1),
+#kx-neg-table .kx-row-neg td:nth-child(2) {
+    background: var(--red-soft);
+}
+
+#kx-neg-table .kx-row-alerta td:nth-child(1),
+#kx-neg-table .kx-row-alerta td:nth-child(2) {
+    background: var(--amber-soft);
+}
+
+#kx-neg-table .kx-celda-neg {
+    color: #6d1309;
+    font-weight: 600;
+}
+
+/* Cifras de la vista */
+
+#kx-neg-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: .6rem;
+    margin-top: .9rem;
+    padding-top: .9rem;
+    border-top: 1px solid var(--line-soft);
+}
+
+.kx-stat {
+    display: grid;
+    gap: .1rem;
+}
+
+.kx-stat-label {
+    font-size: .74rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--steel);
+    font-weight: 600;
+}
+
+.kx-stat-value {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 600;
 }
