@@ -224,6 +224,10 @@
          * @param {boolean} reemplazar - true para sobrescribir una fecha existente
          * @returns {Promise<Object>} - { origen, reemplazado, eliminados, dias }
          */
+        // Una función de Netlify no acepta más de 6 MB por llamada; con margen,
+        // un día de más de 5 MB se queda en el navegador y se avisa.
+        const TOPE_ENVIO = 5 * 1024 * 1024;
+
         function guardar(dia, reemplazar) {
             const cuerpo = Object.assign({}, dia, { reemplazar: !!reemplazar });
 
@@ -245,6 +249,15 @@
             if (!tieneClave()) {
                 return guardarLocal(null).then(resultado => {
                     resultado.aviso = 'sin-clave';
+                    return resultado;
+                });
+            }
+
+            const tamano = JSON.stringify(cuerpo).length;
+            if (tamano > TOPE_ENVIO) {
+                return guardarLocal(null).then(resultado => {
+                    resultado.aviso = 'demasiado-grande';
+                    resultado.megas = Math.round(tamano / 1024 / 1024 * 10) / 10;
                     return resultado;
                 });
             }

@@ -629,12 +629,22 @@
                 }
             });
 
+            /* Cuando Excel estropea la columna los estropea todos, no uno suelto.
+               La notación científica no se le ocurre a nadie, así que con una
+               basta; el redondeo, en cambio, puede coincidir con un pallet real
+               acabado en ceros, así que hace falta que sean unos cuantos y una
+               parte apreciable de los que traen pallet. */
+            const conPallet = items.filter(i => String(i.palletId || '').trim() !== '').length;
+            const proporcion = conPallet ? redondeados.length / conPallet : 0;
+            const redondeoReal = redondeados.length >= 10 && proporcion >= 0.05;
+
             return {
                 cientificos: cientificos.length,
-                redondeados: redondeados.length,
-                rotos: cientificos.length + redondeados.length,
-                ejemplo: cientificos[0] || redondeados[0] || '',
-                distintos: new Set(redondeados).size
+                redondeados: redondeoReal ? redondeados.length : 0,
+                rotos: cientificos.length + (redondeoReal ? redondeados.length : 0),
+                ejemplo: cientificos[0] || (redondeoReal ? redondeados[0] : ''),
+                distintos: new Set(redondeados).size,
+                sospechosos: redondeados.length
             };
         }
 
@@ -792,7 +802,9 @@
                             }));
                         }
                         if (resultado.origen !== 'nube') {
-                            if (resultado.aviso === 'sin-clave') {
+                            if (resultado.aviso === 'demasiado-grande') {
+                                detalle.push(t('kx.saved.tooBig', { mb: resultado.megas }));
+                            } else if (resultado.aviso === 'sin-clave') {
                                 // El recordatorio de la clave, una sola vez por sesión
                                 if (!avisoClaveMostrado) {
                                     avisoClaveMostrado = true;
