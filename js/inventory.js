@@ -46,7 +46,7 @@
             },
             name: {
                 label: 'Nombre del producto',
-                es: ['nombre del producto', 'nombre de producto', 'nombre del articulo', 'nombre de articulo', 'descripcion'],
+                es: ['nombre del producto', 'nombre de producto', 'nombre del articulo', 'nombre de articulo', 'descripcion', 'nombre'],
                 en: ['product name', 'item name', 'description']
             },
             searchName: {
@@ -81,8 +81,8 @@
             },
             available: {
                 label: 'Física disponible',
-                es: ['fisica disponible', 'disponible fisica', 'disponible fisico'],
-                en: ['available physical', 'physical available']
+                es: ['fisica disponible', 'disponible fisica', 'disponible fisico', 'disponible'],
+                en: ['available physical', 'physical available', 'available']
             },
             totalOrder: {
                 label: 'Pedido en total',
@@ -566,6 +566,7 @@
                 language: chosen.header.language,
                 headerRow: chosen.header.rowIndex + 1,
                 rowCount: rowCount,
+                campos: found,
                 foundCount: found.length,
                 missingOptional: missingOptional
             };
@@ -880,6 +881,7 @@
                 language: header.language,
                 headerRow: header.rowIndex + 1,
                 missing: missing,
+                campos: Object.keys(COLUMN_ALIASES).filter(f => header.indices[f] !== -1),
                 items: header.valid ? buildItems(rows, header) : []
             };
         }

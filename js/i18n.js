@@ -337,6 +337,11 @@
         'kx.source.cloud': { es: 'Guardado en Netlify', en: 'Saved on Netlify' },
         'kx.source.local': { es: 'Solo en este navegador', en: 'This browser only' },
         'kx.source.noKey': { es: 'Sin clave: solo en este navegador', en: 'No key: this browser only' },
+        'kx.loading.days': { es: 'Descargando día {n} de {total}…', en: 'Downloading day {n} of {total}…' },
+        'kx.source.partial': {
+            es: 'Faltan días por descargar',
+            en: 'Some days could not be downloaded'
+        },
         'kx.source.offline': { es: 'Sin conexión con el servidor', en: 'No connection to the server' },
         'kx.daysSaved_one': { es: '{n} día guardado de {max}', en: '{n} saved day of {max}' },
         'kx.daysSaved_other': { es: '{n} días guardados de {max}', en: '{n} saved days of {max}' },
@@ -483,6 +488,65 @@
         'kx.chart.neg': { es: 'Negativos por día', en: 'Negatives per day' },
         'kx.chart.negUnitsCount': { es: 'Unidades en negativo', en: 'Units in negative' },
         'kx.chart.negQty': { es: 'Faltante en unidades', en: 'Shortage in units' },
+
+        'kx.local.chip_one': { es: '{n} día solo en este navegador', en: '{n} day in this browser only' },
+        'kx.local.chip_other': { es: '{n} días solo en este navegador', en: '{n} days in this browser only' },
+        'kx.local.upload': { es: 'Subirlos al servidor', en: 'Upload them to the server' },
+        'kx.local.done': { es: '{n} días subidos al servidor', en: '{n} days uploaded to the server' },
+        'kx.local.fail': { es: 'No se pudieron subir {n} días', en: '{n} days could not be uploaded' },
+        'kx.day.localShort': { es: 'solo aquí', en: 'local only' },
+
+        'kx.partial.check': {
+            es: 'Este archivo trae solo los negativos (no el inventario completo)',
+            en: 'This file has only the negatives (not the full inventory)'
+        },
+        'kx.partial.note': {
+            es: 'Se guardará como día parcial: cuenta para la historia de negativos, pero no se compara el movimiento del resto del inventario.',
+            en: 'It will be saved as a partial day: it counts for the negative history, but the movement of the rest of the inventory is not compared.'
+        },
+        'kx.day.partial': { es: 'Solo negativos', en: 'Negatives only' },
+        'kx.day.partialShort': { es: 'parcial', en: 'partial' },
+        'kx.cell.unknown': {
+            es: 'Ese día solo se guardaron los negativos: aquí no hay dato.',
+            en: 'Only the negatives were saved that day: there is no figure here.'
+        },
+        'kx.cell.absent': { es: 'No venía en el stock de ese día.', en: 'It was not in that day\u2019s stock.' },
+        'kx.card.noFull': {
+            es: 'Todavía no hay un día con el inventario completo',
+            en: 'There is no day with the full inventory yet'
+        },
+        'kx.card.lastFull': { es: 'Último día completo: {date}', en: 'Last full day: {date}' },
+
+        'kx.neg.title': { es: 'Control de negativos', en: 'Negative stock control' },
+        'kx.neg.sub': {
+            es: 'Desde cuándo lleva cada producto + pallet en negativo y cuándo dejó de estarlo. Lo normal es que no pase de dos días hábiles.',
+            en: 'Since when each product + pallet has been negative, and when it stopped. Normally it should not take more than two working days.'
+        },
+        'kx.neg.state.label': { es: 'Estado del negativo', en: 'Negative status' },
+        'kx.neg.active': { es: 'Siguen en negativo', en: 'Still negative' },
+        'kx.neg.solved': { es: 'Ya no están en negativo', en: 'No longer negative' },
+        'kx.neg.both': { es: 'Unos y otros', en: 'Both' },
+        'kx.neg.limit.label': { es: 'Plazo en días hábiles', en: 'Limit in working days' },
+        'kx.neg.limit1': { es: 'Plazo: 1 día hábil', en: 'Limit: 1 working day' },
+        'kx.neg.limit2': { es: 'Plazo: 2 días hábiles', en: 'Limit: 2 working days' },
+        'kx.neg.limit3': { es: 'Plazo: 3 días hábiles', en: 'Limit: 3 working days' },
+        'kx.neg.limit5': { es: 'Plazo: 5 días hábiles', en: 'Limit: 5 working days' },
+        'kx.neg.onlyLate': { es: 'Solo fuera de plazo', en: 'Only past the limit' },
+        'kx.neg.since': { es: 'En negativo desde', en: 'Negative since' },
+        'kx.neg.workdays': { es: 'Días hábiles', en: 'Working days' },
+        'kx.neg.now': { es: 'Stock de hoy', en: 'Stock today' },
+        'kx.neg.late': { es: 'Pasa de {n} días hábiles', en: 'Past {n} working days' },
+        'kx.neg.lateShort': { es: 'Fuera de plazo', en: 'Past the limit' },
+        'kx.neg.inTime': { es: 'Dentro del plazo', en: 'Within the limit' },
+        'kx.neg.solvedOn': { es: 'Resuelto el {date}', en: 'Cleared on {date}' },
+        'kx.neg.solvedOnCol': { es: 'Resuelto el', en: 'Cleared on' },
+        'kx.neg.none': {
+            es: 'Ningún producto está en negativo en el último día guardado.',
+            en: 'No product is negative on the last saved day.'
+        },
+        'kx.neg.count': { es: '{n} unidades · {activos} siguen en negativo hoy', en: '{n} units · {activos} still negative today' },
+        'kx.card.late': { es: 'Fuera de plazo', en: 'Past the limit' },
+        'kx.card.late.detail': { es: 'Más de {n} días hábiles en negativo', en: 'More than {n} working days negative' },
 
         'kx.moves.title': { es: 'Movimientos por pallet y por código', en: 'Movements by pallet and by code' },
         'kx.moves.sub': {

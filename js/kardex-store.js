@@ -126,17 +126,89 @@
         }
 
         /**
-         * Cargar los días guardados.
-         * @returns {Promise<Object>} - { dias, origen: 'nube'|'local', aviso }
+         * Descargar varios días, de cuatro en cuatro.
+         * Se piden de uno en uno a propósito: una función de Netlify no puede
+         * devolver más de 6 MB por llamada, y con 15.000 filas diarias los diez
+         * días juntos pasan de ese límite.
          */
-        function cargar() {
+        function descargarDias(fechas, alAvanzar) {
+            const pendientes = fechas.slice();
+            const obtenidos = [];
+            const total = pendientes.length;
+            let hechos = 0;
+
+            function siguiente() {
+                if (pendientes.length === 0) return Promise.resolve();
+                const fecha = pendientes.shift();
+                return pedir('?fecha=' + encodeURIComponent(fecha))
+                    .then(cuerpo => { if (cuerpo.dia) obtenidos.push(cuerpo.dia); })
+                    .catch(() => { /* ese día se queda fuera, los demás siguen */ })
+                    .then(() => {
+                        hechos++;
+                        if (alAvanzar) alAvanzar(hechos, total);
+                        return siguiente();
+                    });
+            }
+
+            const hilos = [];
+            for (let i = 0; i < Math.min(4, total); i++) hilos.push(siguiente());
+            return Promise.all(hilos).then(() => obtenidos);
+        }
+
+        /**
+         * Cargar los días guardados.
+         *
+         * Primero el índice (ligero) y después solo los días que falten en la
+         * copia local o que hayan cambiado en el servidor; lo ya descargado se
+         * reutiliza, así que abrir el panel otro día solo baja el día nuevo.
+         *
+         * @param {Function} [alAvanzar] - Progreso de la descarga (hechos, total)
+         * @returns {Promise<Object>} - { dias, origen, aviso, descargados }
+         */
+        function cargar(alAvanzar) {
             if (!tieneClave()) {
                 return leerLocal().then(dias => ({ dias: ordenar(dias), origen: 'local', aviso: 'sin-clave' }));
             }
-            return pedir('?todo=1')
+
+            return pedir('?indice=1')
                 .then(cuerpo => {
-                    const dias = ordenar(cuerpo.dias || []);
-                    return escribirLocal(dias).then(() => ({ dias: dias, origen: 'nube', aviso: '' }));
+                    const indice = ordenar(cuerpo.indice || []);
+                    return leerLocal().then(locales => {
+                        const porFecha = new Map();
+                        locales.forEach(dia => porFecha.set(dia.fecha, dia));
+
+                        const faltan = indice.filter(resumen => {
+                            const local = porFecha.get(resumen.fecha);
+                            return !local || local.guardado !== resumen.guardado || !local.u;
+                        }).map(resumen => resumen.fecha);
+
+                        return descargarDias(faltan, alAvanzar).then(nuevos => {
+                            nuevos.forEach(dia => porFecha.set(dia.fecha, dia));
+
+                            const enServidor = {};
+                            indice.forEach(resumen => { enServidor[resumen.fecha] = true; });
+
+                            const delServidor = indice
+                                .map(resumen => porFecha.get(resumen.fecha))
+                                .filter(dia => dia && dia.u);
+
+                            // Días que solo existen en este navegador (se cargaron sin
+                            // clave). No se pierden de vista: se marcan para poder subirlos.
+                            const soloAqui = locales
+                                .filter(dia => dia && dia.u && !enServidor[dia.fecha])
+                                .map(dia => Object.assign({}, dia, { soloLocal: true }));
+
+                            const dias = ordenar(delServidor.concat(soloAqui)).slice(0, MAX_DIAS);
+
+                            return escribirLocal(dias).then(() => ({
+                                dias: dias,
+                                origen: 'nube',
+                                aviso: delServidor.length < indice.length ? 'incompleto' : '',
+                                descargados: nuevos.length,
+                                soloLocal: soloAqui.length
+                            }));
+                        });
+                    });
                 })
                 .catch(error => leerLocal().then(dias => ({
                     dias: ordenar(dias),
@@ -195,6 +267,43 @@
         }
 
         /**
+         * Subir al servidor los días que solo están en este navegador.
+         * @returns {Promise<Object>} - { subidos, fallidos }
+         */
+        function subirPendientes(dias, alAvanzar) {
+            const pendientes = (dias || []).filter(dia => dia.soloLocal);
+            const total = pendientes.length;
+            let hechos = 0;
+            let subidos = 0;
+            let fallidos = 0;
+
+            if (!tieneClave() || total === 0) {
+                return Promise.resolve({ subidos: 0, fallidos: 0, total: total });
+            }
+
+            function siguiente() {
+                if (pendientes.length === 0) return Promise.resolve();
+                const dia = pendientes.shift();
+                const cuerpo = Object.assign({}, dia, { reemplazar: true });
+                delete cuerpo.soloLocal;
+                return pedir('', {
+                    method: 'PUT',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(cuerpo)
+                })
+                    .then(() => { subidos++; })
+                    .catch(() => { fallidos++; })
+                    .then(() => {
+                        hechos++;
+                        if (alAvanzar) alAvanzar(hechos, total);
+                        return siguiente();
+                    });
+            }
+
+            return siguiente().then(() => ({ subidos: subidos, fallidos: fallidos, total: total }));
+        }
+
+        /**
          * Borrar un día
          */
         function borrar(fecha) {
@@ -218,6 +327,8 @@
             tieneClave,
             probarClave,
             cargar,
+            descargarDias,
+            subirPendientes,
             guardar,
             borrar,
             leerLocal

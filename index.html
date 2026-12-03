@@ -334,6 +334,55 @@
                     </div>
                 </div>
 
+                <!-- Negativos: control y plazo -->
+                <div class="kx-card-box">
+                    <h3 data-i18n="kx.neg.title">Control de negativos</h3>
+                    <p class="kx-sub" data-i18n="kx.neg.sub">Desde cuándo lleva cada producto + pallet en negativo y cuándo dejó de estarlo. Lo normal es que no pase de dos días hábiles.</p>
+
+                    <div class="kx-toolbar">
+                        <div class="search-container">
+                            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" class="search-input" id="kx-neg-buscar"
+                                placeholder="Código, nombre o pallet"
+                                data-i18n-attr="placeholder:search.all;aria-label:search.all.label">
+                        </div>
+                        <select class="kx-select" id="kx-neg-estado" aria-label="Estado del negativo" data-i18n-attr="aria-label:kx.neg.state.label">
+                            <option value="activos" data-i18n="kx.neg.active">Siguen en negativo</option>
+                            <option value="resueltos" data-i18n="kx.neg.solved">Ya no están en negativo</option>
+                            <option value="todos" data-i18n="kx.neg.both">Unos y otros</option>
+                        </select>
+                        <select class="kx-select" id="kx-neg-almacen" aria-label="Filtrar por almacén" data-i18n-attr="aria-label:filter.warehouse.label">
+                            <option value="" data-i18n="ms.all">Todos los almacenes</option>
+                        </select>
+                        <select class="kx-select" id="kx-neg-umbral" aria-label="Plazo en días hábiles" data-i18n-attr="aria-label:kx.neg.limit.label">
+                            <option value="1" data-i18n="kx.neg.limit1">Plazo: 1 día hábil</option>
+                            <option value="2" selected data-i18n="kx.neg.limit2">Plazo: 2 días hábiles</option>
+                            <option value="3" data-i18n="kx.neg.limit3">Plazo: 3 días hábiles</option>
+                            <option value="5" data-i18n="kx.neg.limit5">Plazo: 5 días hábiles</option>
+                        </select>
+                        <label class="kx-check kx-check-inline">
+                            <input type="checkbox" id="kx-neg-alerta">
+                            <span data-i18n="kx.neg.onlyLate">Solo fuera de plazo</span>
+                        </label>
+                        <button type="button" class="btn btn-quiet" id="kx-neg-export">
+                            <i class="fas fa-file-csv" aria-hidden="true"></i>
+                            <span data-i18n="kx.export">Exportar CSV</span>
+                        </button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table id="kx-neg-table" class="data-table">
+                            <thead><tr></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <div class="kx-table-foot">
+                        <span class="result-count" id="kx-neg-count" aria-live="polite"></span>
+                        <div id="kx-neg-pagination"></div>
+                    </div>
+                </div>
+
                 <!-- Movimientos -->
                 <div class="kx-card-box">
                     <h3 data-i18n="kx.moves.title">Movimientos por pallet y por código</h3>

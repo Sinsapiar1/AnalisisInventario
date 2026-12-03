@@ -701,6 +701,20 @@ Reglas:
   inglés, en cualquier orden. Obligatorias: *Código de artículo* e
   *Inventario físico*.
 
+### Días parciales (solo negativos)
+
+Si lo que se pega es el **reporte de negativos** que exporta esta misma
+herramienta (y no el inventario completo), el panel lo detecta solo y marca el
+día como **parcial**. Esos días:
+
+- cuentan para la historia de negativos (desde cuándo, cuántos días hábiles,
+  cuándo se resolvió);
+- no se usan para comparar el movimiento del resto del inventario: lo que no
+  aparece ese día sale como `·`, no como cero, porque no se sabe;
+- no aportan el total de stock del día, así que el gráfico de stock los salta.
+
+La casilla de la vista previa permite corregir la detección a mano.
+
 ### Qué muestra
 
 | Bloque | Para qué sirve |
@@ -709,6 +723,12 @@ Reglas:
 | Nuevos en negativo | Pallets o códigos que ayer estaban bien y hoy no |
 | Negativos resueltos | Los que se regularizaron |
 | Movimientos | Tabla de unidad × día, con Δ del último día y Δ de todo el periodo |
+| Control de negativos | Desde cuándo lleva cada producto + pallet en negativo, en días hábiles, y cuándo dejó de estarlo |
+
+En **Control de negativos** se elige entre *Siguen en negativo*, *Ya no están
+en negativo* y *Unos y otros*; con *Solo fuera de plazo* quedan a la vista
+únicamente los que pasan del plazo (dos días hábiles por defecto, ajustable a
+1, 3 o 5).
 
 La unidad vigilada es **código + almacén + pallet**. Los códigos sin pallet se
 agrupan aparte y se pueden filtrar con *Solo sin pallet*. Un guion en la tabla

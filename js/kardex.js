@@ -36,6 +36,14 @@
         let pendiente = null;     // día preparado y aún no guardado
         let graficos = {};
         let avisoClaveMostrado = false;
+        let vistaNeg = {
+            estado: 'activos',   // activos | resueltos | todos
+            soloAlerta: false,   // solo los que pasan del plazo
+            umbral: 2,           // días hábiles que se consideran normales
+            almacen: '',
+            busqueda: '',
+            pagina: 1
+        };
         let vista = {
             medida: 'fisico',     // 'fisico' | 'total'
             tipo: 'mov',          // todas | mov | neg | nuevoNeg | resuelto | conPallet | sinPallet
@@ -83,7 +91,24 @@
             } catch (e) { return ''; }
         }
 
+        /**
+         * Días hábiles entre dos fechas, contando las dos (sábados y domingos fuera).
+         * Es la medida del plazo: lo normal es que un negativo no dure más de dos.
+         */
+        function diasHabilesEntre(desdeISO, hastaISO) {
+            const dia = fechaDesdeISO(desdeISO);
+            const fin = fechaDesdeISO(hastaISO);
+            let cuenta = 0;
+            while (dia <= fin) {
+                const semana = dia.getDay();
+                if (semana !== 0 && semana !== 6) cuenta++;
+                dia.setDate(dia.getDate() + 1);
+            }
+            return cuenta;
+        }
+
         function conSigno(n) {
+            if (n === null || n === undefined) return '—';
             if (!n) return '0';
             return (n > 0 ? '+' : '−') + fmt(Math.abs(n));
         }
@@ -117,7 +142,10 @@
          * Se agrupa por código + almacén + pallet: esa es la unidad que se
          * vigila (un pallet concreto, o el código sin pallet).
          */
-        function prepararDia(items, fecha, idioma, nota) {
+        function prepararDia(items, fecha, idioma, nota, campos, parcialForzado) {
+            // El reporte de negativos trae «Disponible»; el export de Axapta, «Total disponible»
+            const usarAvailable = campos && campos.indexOf('totalAvailable') === -1
+                && campos.indexOf('available') !== -1;
             const mapa = new Map();
             const nombres = {};
             const almacenes = new Set();
@@ -140,7 +168,7 @@
                     mapa.set(clave, unidad);
                 }
                 unidad[U_FIS] += Number(item.physicalInventory) || 0;
-                unidad[U_TOT] += Number(item.totalAvailable) || 0;
+                unidad[U_TOT] += Number(usarAvailable ? item.available : item.totalAvailable) || 0;
                 unidad[U_PED] += Number(item.inOrder) || 0;
             });
 
@@ -162,11 +190,18 @@
                 if (u[U_TOT] < 0) { resumen.negTotal++; resumen.udsNegTotal += u[U_TOT]; }
             });
 
+            // Un día «parcial» solo trae las filas en negativo (el reporte de negativos
+            // de esta misma herramienta). Sirve para la historia de negativos, pero no
+            // para comparar movimientos del resto del inventario.
+            const soloNegativos = unidades.length > 0 && unidades.every(u => u[U_FIS] < 0 || u[U_TOT] < 0);
+            const parcial = parcialForzado === undefined ? soloNegativos : !!parcialForzado;
+
             return {
                 fecha: fecha,
                 guardado: new Date().toISOString(),
                 filas: items.length,
                 idioma: idioma || 'es',
+                parcial: parcial,
                 nota: nota || '',
                 resumen: resumen,
                 nombres: nombres,
@@ -191,7 +226,16 @@
          * consumió), pero en la tabla se muestra «—» para no confundirlo con
          * un cero informado.
          */
+        let cacheMatriz = { clave: '', valor: null };
+
+        function claveCache(medida) {
+            return medida + '|' + dias.map(d => d.fecha + ':' + d.guardado).join(',');
+        }
+
         function construirMatriz(medida) {
+            const clave = claveCache(medida);
+            if (cacheMatriz.clave === clave && cacheMatriz.valor) return cacheMatriz.valor;
+
             const columnas = diasAsc();
             const total = columnas.length;
             const mapa = new Map();
@@ -221,19 +265,49 @@
             });
 
             const filas = Array.from(mapa.values());
+            const parciales = columnas.map(dia => !!dia.parcial);
+
             filas.forEach(fila => {
-                const v = i => (fila.valores[i] === null ? 0 : fila.valores[i]);
                 const ultimo = total - 1;
 
-                fila.actual = v(ultimo);
+                /* Dos lecturas del mismo dato:
+                   - vNeg: para los negativos. Si una unidad no aparece, no está en
+                     negativo (un día parcial trae justamente todos los negativos).
+                   - vMov: para los movimientos. En un día parcial, lo que no aparece
+                     es desconocido, así que no se compara ni se inventa un cero. */
+                const vNeg = i => (fila.valores[i] === null ? 0 : fila.valores[i]);
+                const vMov = i => {
+                    if (fila.valores[i] !== null) return fila.valores[i];
+                    return parciales[i] ? null : 0;
+                };
+                const v = vNeg;
+
+                fila.actual = vNeg(ultimo);
+                fila.actualConocido = vMov(ultimo) !== null;
                 fila.presente = fila.valores[ultimo] !== null;
-                fila.delta = total > 1 ? v(ultimo) - v(ultimo - 1) : 0;
-                fila.deltaTotal = v(ultimo) - v(0);
+
+                const hoy = vMov(ultimo);
+                const ayer = total > 1 ? vMov(ultimo - 1) : null;
+                fila.delta = (hoy === null || ayer === null) ? null : hoy - ayer;
+
+                let primero = null;
+                let ultimoConocido = null;
+                for (let i = 0; i < total; i++) {
+                    const valor = vMov(i);
+                    if (valor === null) continue;
+                    if (primero === null) primero = valor;
+                    ultimoConocido = valor;
+                }
+                fila.deltaTotal = (primero === null || ultimoConocido === null)
+                    ? null : ultimoConocido - primero;
 
                 let movido = false;
                 let saltos = 0;
                 for (let i = 1; i < total; i++) {
-                    if (v(i) !== v(i - 1)) { movido = true; saltos++; }
+                    const a = vMov(i - 1);
+                    const b = vMov(i);
+                    if (a === null || b === null) continue;
+                    if (a !== b) { movido = true; saltos++; }
                 }
                 fila.movido = movido;
                 fila.saltos = saltos;
@@ -248,11 +322,41 @@
                     if (v(i) < 0) seguidos++; else break;
                 }
                 fila.diasNeg = seguidos;
+
+                /* Historia del negativo: desde cuándo lo está, o cuándo dejó de estarlo.
+                   Con esto se vigila el plazo (lo normal: no más de dos días hábiles). */
+                fila.negDesde = '';
+                fila.ultimoNegativo = '';
+                fila.resueltoEn = '';
+                fila.diasHabilesNeg = 0;
+
+                if (fila.negHoy) {
+                    let inicio = ultimo;
+                    while (inicio > 0 && v(inicio - 1) < 0) inicio--;
+                    fila.negDesde = columnas[inicio].fecha;
+                    fila.diasHabilesNeg = diasHabilesEntre(fila.negDesde, columnas[ultimo].fecha);
+                } else {
+                    let ultimoNeg = -1;
+                    for (let i = ultimo; i >= 0; i--) {
+                        if (v(i) < 0) { ultimoNeg = i; break; }
+                    }
+                    if (ultimoNeg >= 0) {
+                        let inicio = ultimoNeg;
+                        while (inicio > 0 && v(inicio - 1) < 0) inicio--;
+                        fila.negDesde = columnas[inicio].fecha;
+                        fila.ultimoNegativo = columnas[ultimoNeg].fecha;
+                        fila.resueltoEn = columnas[ultimoNeg + 1] ? columnas[ultimoNeg + 1].fecha : '';
+                        fila.diasHabilesNeg = diasHabilesEntre(fila.negDesde, fila.ultimoNegativo);
+                    }
+                }
+                fila.fueNegativo = fila.negHoy || fila.ultimoNegativo !== '';
                 fila.apareció = total > 1 && fila.valores[ultimo] !== null && fila.valores[ultimo - 1] === null;
                 fila.desapareció = total > 1 && fila.valores[ultimo] === null && fila.valores[ultimo - 1] !== null;
             });
 
-            return { columnas: columnas, filas: filas };
+            const matriz = { columnas: columnas, filas: filas };
+            cacheMatriz = { clave: clave, valor: matriz };
+            return matriz;
         }
 
         /** Cifras de cabecera del panel */
@@ -266,12 +370,21 @@
             const negDe = d => (medida === 'total' ? d.resumen.negTotal : d.resumen.negFisico);
             const udsNegDe = d => (medida === 'total' ? d.resumen.udsNegTotal : d.resumen.udsNegFisico);
 
+            // El total de stock solo se puede leer de un día completo: un día
+            // parcial trae únicamente los negativos.
+            const completos = columnas.filter(d => !d.parcial);
+            const ultCompleto = completos.length ? completos[completos.length - 1] : null;
+            const prevCompleto = completos.length > 1 ? completos[completos.length - 2] : null;
+
             return {
                 dias: columnas.length,
                 fecha: dia ? dia.fecha : '',
                 guardado: dia ? dia.guardado : '',
-                stock: dia ? totalDe(dia) : 0,
-                stockPrevio: previo ? totalDe(previo) : null,
+                parcial: dia ? !!dia.parcial : false,
+                parciales: columnas.filter(d => d.parcial).length,
+                stock: ultCompleto ? totalDe(ultCompleto) : null,
+                stockFecha: ultCompleto ? ultCompleto.fecha : '',
+                stockPrevio: prevCompleto ? totalDe(prevCompleto) : null,
                 negativos: dia ? negDe(dia) : 0,
                 negativosPrevio: previo ? negDe(previo) : null,
                 unidadesNeg: dia ? udsNegDe(dia) : 0,
@@ -330,7 +443,12 @@
         function cargar() {
             const estado = $('kx-estado');
             if (estado) estado.textContent = t('kx.loading');
-            return InventorySystem.KardexStore.cargar().then(resultado => {
+
+            const alAvanzar = (hechos, total) => {
+                if (estado) estado.textContent = t('kx.loading.days', { n: hechos, total: total });
+            };
+
+            return InventorySystem.KardexStore.cargar(alAvanzar).then(resultado => {
                 dias = resultado.dias || [];
                 origen = resultado.origen;
                 pintarEstado(resultado);
@@ -360,11 +478,40 @@
             const cuenta = el('span', 'kx-chip', tn('kx.daysSaved', dias.length, { max: MAX_DIAS }));
             estado.appendChild(cuenta);
 
+            if (resultado.soloLocal > 0) {
+                const chipLocal = el('span', 'kx-chip kx-chip-warn',
+                    tn('kx.local.chip', resultado.soloLocal));
+                estado.appendChild(chipLocal);
+
+                const subir = el('button', 'kx-chip kx-chip-accion', t('kx.local.upload'));
+                subir.type = 'button';
+                subir.addEventListener('click', subirSoloLocales);
+                estado.appendChild(subir);
+            }
+
             if (resultado.aviso && resultado.aviso !== 'sin-clave') {
-                const aviso = el('span', 'kx-chip kx-chip-warn', t('kx.source.offline'));
+                const aviso = el('span', 'kx-chip kx-chip-warn',
+                    t(resultado.aviso === 'incompleto' ? 'kx.source.partial' : 'kx.source.offline'));
                 aviso.title = resultado.mensaje || '';
                 estado.appendChild(aviso);
             }
+        }
+
+        /**
+         * Subir al servidor los días que se guardaron antes de poner la clave.
+         */
+        function subirSoloLocales() {
+            InventorySystem.Utils.showLoading(true);
+            InventorySystem.KardexStore.subirPendientes(dias).then(resultado => {
+                InventorySystem.Utils.showLoading(false);
+                if (resultado.subidos > 0) {
+                    InventorySystem.Utils.showSuccess(t('kx.local.done', { n: fmt(resultado.subidos) }));
+                }
+                if (resultado.fallidos > 0) {
+                    InventorySystem.Utils.showError(t('kx.local.fail', { n: fmt(resultado.fallidos) }));
+                }
+                cargar();
+            });
         }
 
         /* ===================== Captura ===================== */
@@ -373,6 +520,8 @@
             if (!evento.clipboardData) return '';
             return evento.clipboardData.getData('text/plain') || '';
         }
+
+        let parcialManual;   // undefined = automático; true/false = el usuario lo decidió
 
         function procesarTexto(texto) {
             const filas = filasDesdeTexto(texto);
@@ -398,7 +547,7 @@
                 return;
             }
 
-            usarItems(lectura.items, lectura.language, t('kx.origin.paste'));
+            usarItems(lectura.items, lectura.language, t('kx.origin.paste'), lectura.campos);
         }
 
         function usarArchivoCargado() {
@@ -409,13 +558,16 @@
             }
             const fuente = InventorySystem.Inventory.getSourceInfo();
             usarItems(items, fuente ? fuente.language : 'es',
-                t('kx.origin.file', { name: fuente ? fuente.fileName : '' }));
+                t('kx.origin.file', { name: fuente ? fuente.fileName : '' }),
+                fuente ? fuente.campos : null);
         }
 
-        function usarItems(items, idioma, nota) {
+        function usarItems(items, idioma, nota, campos) {
             const campoFecha = $('kx-fecha');
             const fecha = campoFecha && campoFecha.value ? campoFecha.value : hoyISO();
-            pendiente = prepararDia(items, fecha, idioma, nota);
+            parcialManual = undefined;   // cada pegado se evalúa de nuevo
+            pendiente = prepararDia(items, fecha, idioma, nota, campos, undefined);
+            pendiente.campos = campos || [];
             pintarPendiente();
             InventorySystem.Utils.showToast('info', t('kx.read.ok', { n: fmt(items.length) }), t('kx.read.next'));
         }
@@ -463,6 +615,23 @@
                 rejilla.appendChild(el('dd', '', par[1]));
             });
             caja.appendChild(rejilla);
+
+            const etiqueta = el('label', 'kx-check kx-check-inline');
+            const casilla = el('input');
+            casilla.type = 'checkbox';
+            casilla.checked = !!pendiente.parcial;
+            casilla.addEventListener('change', () => {
+                parcialManual = casilla.checked;
+                pendiente.parcial = casilla.checked;
+                pintarPendiente();
+            });
+            etiqueta.appendChild(casilla);
+            etiqueta.appendChild(el('span', '', t('kx.partial.check')));
+            caja.appendChild(etiqueta);
+
+            if (pendiente.parcial) {
+                caja.appendChild(el('p', 'kx-prev-partial', t('kx.partial.note')));
+            }
 
             const yaExiste = dias.some(d => d.fecha === pendiente.fecha);
             if (yaExiste) {
@@ -693,6 +862,7 @@
             pintarTarjetas(resumen, matriz);
             pintarGraficos(matriz);
             pintarFiltros(resumen);
+            pintarNegativos(matriz);
             pintarTabla(matriz);
         }
 
@@ -721,11 +891,25 @@
                 const r = dia.resumen || {};
                 const stock = vista.medida === 'total' ? r.totalDisp : r.fisico;
                 const negativos = vista.medida === 'total' ? r.negTotal : r.negFisico;
-                tarjeta.appendChild(el('div', 'kx-day-main', fmt(stock || 0)));
+
+                if (dia.soloLocal) {
+                    tarjeta.classList.add('is-local');
+                    cabecera.insertBefore(el('span', 'kx-tag kx-tag-parcial', t('kx.day.localShort')), quitar);
+                }
+
+                if (dia.parcial) {
+                    tarjeta.classList.add('is-parcial');
+                    tarjeta.appendChild(el('div', 'kx-day-main', fmt(negativos || 0)));
+                    tarjeta.appendChild(el('div', 'kx-day-tag', t('kx.day.partial')));
+                } else {
+                    tarjeta.appendChild(el('div', 'kx-day-main', fmt(stock || 0)));
+                }
                 tarjeta.appendChild(el('div', 'kx-day-sub', t('kx.days.rows', { n: fmt(dia.filas) })));
-                const neg = el('div', 'kx-day-neg', t('kx.days.neg', { n: fmt(negativos || 0) }));
-                if ((negativos || 0) > 0) neg.classList.add('is-neg');
-                tarjeta.appendChild(neg);
+                if (!dia.parcial) {
+                    const neg = el('div', 'kx-day-neg', t('kx.days.neg', { n: fmt(negativos || 0) }));
+                    if ((negativos || 0) > 0) neg.classList.add('is-neg');
+                    tarjeta.appendChild(neg);
+                }
                 tarjeta.appendChild(el('div', 'kx-day-sub', horaCorta(dia.guardado)));
                 lista.appendChild(tarjeta);
             });
@@ -744,18 +928,32 @@
             if (!zona) return;
             zona.textContent = '';
 
-            const variacion = resumen.stockPrevio === null ? null : resumen.stock - resumen.stockPrevio;
-            zona.appendChild(tarjeta(
-                t('kx.card.stock'),
-                fmt(resumen.stock),
-                variacion === null ? t('kx.card.firstDay') : t('kx.card.vsPrev', { v: conSigno(variacion) })
-            ));
+            if (resumen.stock === null) {
+                zona.appendChild(tarjeta(t('kx.card.stock'), '—', t('kx.card.noFull')));
+            } else {
+                const variacion = resumen.stockPrevio === null ? null : resumen.stock - resumen.stockPrevio;
+                let detalle = variacion === null
+                    ? t('kx.card.firstDay')
+                    : t('kx.card.vsPrev', { v: conSigno(variacion) });
+                if (resumen.stockFecha && resumen.stockFecha !== resumen.fecha) {
+                    detalle = t('kx.card.lastFull', { date: fechaCorta(resumen.stockFecha) });
+                }
+                zona.appendChild(tarjeta(t('kx.card.stock'), fmt(resumen.stock), detalle));
+            }
 
             zona.appendChild(tarjeta(
                 t('kx.card.negatives'),
                 fmt(resumen.negativos),
                 t('kx.card.negUnits', { n: fmt(Math.abs(resumen.unidadesNeg)) }),
                 resumen.negativos > 0 ? 'is-neg' : ''
+            ));
+
+            const tarde = fueraDePlazo(matriz).length;
+            zona.appendChild(tarjeta(
+                t('kx.card.late'),
+                fmt(tarde),
+                t('kx.card.late.detail', { n: vistaNeg.umbral }),
+                tarde > 0 ? 'is-alerta' : 'is-ok'
             ));
 
             zona.appendChild(tarjeta(
@@ -801,8 +999,9 @@
             if (typeof Chart === 'undefined') return;
             const c = colores();
             const etiquetas = matriz.columnas.map(d => fechaCorta(d.fecha));
-            const serieStock = matriz.columnas.map(d =>
-                vista.medida === 'total' ? d.resumen.totalDisp : d.resumen.fisico);
+            const serieStock = matriz.columnas.map(d => d.parcial
+                ? null
+                : (vista.medida === 'total' ? d.resumen.totalDisp : d.resumen.fisico));
             const serieNeg = matriz.columnas.map(d =>
                 vista.medida === 'total' ? d.resumen.negTotal : d.resumen.negFisico);
             const serieUds = matriz.columnas.map(d =>
@@ -940,7 +1139,8 @@
                     copia.sort((a, b) => b.actual - a.actual);
                     break;
                 default:
-                    copia.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.actual - b.actual);
+                    copia.sort((a, b) =>
+                        Math.abs(b.delta || 0) - Math.abs(a.delta || 0) || a.actual - b.actual);
             }
             return copia;
         }
@@ -988,10 +1188,16 @@
                 tr.appendChild(el('td', '', fila.almacen || '—'));
                 tr.appendChild(el('td', '', fila.pallet || t('kx.row.noPallet')));
 
-                fila.valores.forEach(valor => {
-                    const celda = el('td', 'num', valor === null ? '—' : fmt(valor));
+                fila.valores.forEach((valor, indice) => {
+                    const esParcial = matriz.columnas[indice] && matriz.columnas[indice].parcial;
+                    let texto = fmt(valor);
+                    if (valor === null) texto = esParcial ? '·' : '—';
+                    const celda = el('td', 'num', texto);
                     if (valor !== null && valor < 0) celda.classList.add('is-neg');
-                    if (valor === null) celda.classList.add('kx-muted');
+                    if (valor === null) {
+                        celda.classList.add('kx-muted');
+                        celda.title = t(esParcial ? 'kx.cell.unknown' : 'kx.cell.absent');
+                    }
                     tr.appendChild(celda);
                 });
 
@@ -1080,13 +1286,20 @@
                 const unidad = dia.u.filter(u =>
                     u[U_COD] === fila.codigo && u[U_ALM] === fila.almacen && u[U_PAL] === fila.pallet)[0];
                 const tr = el('tr');
-                tr.appendChild(el('td', '', fechaCorta(dia.fecha)));
-                tr.appendChild(el('td', 'num', unidad ? fmt(unidad[U_FIS]) : '—'));
-                tr.appendChild(el('td', 'num', unidad ? fmt(unidad[U_TOT]) : '—'));
-                tr.appendChild(el('td', 'num', unidad ? fmt(unidad[U_PED]) : '—'));
-                const actual = fila.valores[indice] === null ? 0 : fila.valores[indice];
-                tr.appendChild(el('td', 'num', previo === null ? '—' : conSigno(actual - previo)));
-                previo = actual;
+                const ausente = dia.parcial ? '·' : '—';
+                const etiquetaDia = el('td', '', fechaCorta(dia.fecha));
+                if (dia.parcial) {
+                    etiquetaDia.appendChild(el('span', 'kx-tag kx-tag-parcial', t('kx.day.partialShort')));
+                }
+                tr.appendChild(etiquetaDia);
+                tr.appendChild(el('td', 'num', unidad ? fmt(unidad[U_FIS]) : ausente));
+                tr.appendChild(el('td', 'num', unidad ? fmt(unidad[U_TOT]) : ausente));
+                tr.appendChild(el('td', 'num', unidad ? fmt(unidad[U_PED]) : ausente));
+                const conocido = fila.valores[indice] !== null || !dia.parcial;
+                const actual = conocido ? (fila.valores[indice] === null ? 0 : fila.valores[indice]) : null;
+                tr.appendChild(el('td', 'num',
+                    (previo === null || actual === null) ? '—' : conSigno(actual - previo)));
+                if (actual !== null) previo = actual;
                 tbody.appendChild(tr);
             });
             tabla.appendChild(tbody);
@@ -1100,6 +1313,146 @@
                 aceptar: t('action.close'),
                 sinCancelar: true
             });
+        }
+
+        /* ===================== Negativos: control y plazo ===================== */
+
+        /**
+         * Unidades que están o estuvieron en negativo, según los filtros del bloque.
+         * «Activos» deja fuera a los que ya dejaron de estar en negativo.
+         */
+        function filasNegativos(matriz) {
+            const texto = InventorySystem.Utils.normalizeText(vistaNeg.busqueda);
+
+            return matriz.filas.filter(fila => {
+                if (!fila.fueNegativo) return false;
+                if (vistaNeg.estado === 'activos' && !fila.negHoy) return false;
+                if (vistaNeg.estado === 'resueltos' && fila.negHoy) return false;
+                if (vistaNeg.soloAlerta && !(fila.negHoy && fila.diasHabilesNeg > vistaNeg.umbral)) return false;
+                if (vistaNeg.almacen && fila.almacen !== vistaNeg.almacen) return false;
+                if (texto) {
+                    const campos = InventorySystem.Utils.normalizeText(
+                        fila.codigo + ' ' + fila.nombre + ' ' + fila.pallet + ' ' + fila.almacen);
+                    if (campos.indexOf(texto) === -1) return false;
+                }
+                return true;
+            }).sort((a, b) =>
+                (b.negHoy ? 1 : 0) - (a.negHoy ? 1 : 0) ||
+                b.diasHabilesNeg - a.diasHabilesNeg ||
+                a.actual - b.actual);
+        }
+
+        function fueraDePlazo(matriz) {
+            return matriz.filas.filter(f => f.negHoy && f.diasHabilesNeg > vistaNeg.umbral);
+        }
+
+        function pintarNegativos(matriz) {
+            const tabla = $('kx-neg-table');
+            if (!tabla) return;
+
+            const selAlmacen = $('kx-neg-almacen');
+            if (selAlmacen && selAlmacen.options.length <= 1) {
+                const dia = matriz.columnas[matriz.columnas.length - 1];
+                (dia && dia.resumen.almacenes ? dia.resumen.almacenes : []).forEach(almacen => {
+                    const opcion = el('option', '', almacen);
+                    opcion.value = almacen;
+                    selAlmacen.appendChild(opcion);
+                });
+                selAlmacen.value = vistaNeg.almacen;
+            }
+
+            const todas = filasNegativos(matriz);
+            const paginas = Math.max(1, Math.ceil(todas.length / FILAS_POR_PAGINA));
+            if (vistaNeg.pagina > paginas) vistaNeg.pagina = paginas;
+            const desde = (vistaNeg.pagina - 1) * FILAS_POR_PAGINA;
+            const visibles = todas.slice(desde, desde + FILAS_POR_PAGINA);
+
+            const cabecera = tabla.querySelector('thead tr');
+            cabecera.textContent = '';
+            [
+                t('kx.col.code'), t('kx.col.name'), t('kx.col.warehouse'), t('kx.col.pallet'),
+                t('kx.neg.since'), t('kx.neg.workdays'), t('kx.neg.now'), t('kx.col.state')
+            ].forEach((titulo, indice) => {
+                const celda = el('th', indice >= 5 ? 'num' : '', titulo);
+                celda.scope = 'col';
+                cabecera.appendChild(celda);
+            });
+
+            const cuerpo = tabla.querySelector('tbody');
+            cuerpo.textContent = '';
+
+            visibles.forEach(fila => {
+                const tr = el('tr');
+                const alerta = fila.negHoy && fila.diasHabilesNeg > vistaNeg.umbral;
+                if (alerta) tr.classList.add('kx-row-alerta');
+                else if (fila.negHoy) tr.classList.add('kx-row-neg');
+
+                tr.appendChild(el('td', '', fila.codigo));
+                tr.appendChild(el('td', '', fila.nombre || '—'));
+                tr.appendChild(el('td', '', fila.almacen || '—'));
+                tr.appendChild(el('td', '', fila.pallet || t('kx.row.noPallet')));
+                tr.appendChild(el('td', '', fila.negDesde ? fechaCorta(fila.negDesde) : '—'));
+
+                const dias = el('td', 'num', fmt(fila.diasHabilesNeg));
+                if (alerta) dias.classList.add('is-neg');
+                tr.appendChild(dias);
+
+                const ahora = el('td', 'num', fila.presente || fila.negHoy ? fmt(fila.actual) : '—');
+                if (fila.actual < 0) ahora.classList.add('is-neg');
+                tr.appendChild(ahora);
+
+                const estado = el('td');
+                if (alerta) {
+                    const etiqueta = el('span', 'kx-tag kx-tag-alerta', t('kx.neg.lateShort'));
+                    etiqueta.title = t('kx.neg.late', { n: vistaNeg.umbral });
+                    estado.appendChild(etiqueta);
+                } else if (fila.negHoy) {
+                    estado.appendChild(el('span', 'kx-tag kx-tag-neg',
+                        fila.nuevoNeg ? t('kx.tag.newNeg') : t('kx.neg.inTime')));
+                } else {
+                    estado.appendChild(el('span', 'kx-tag kx-tag-ok', fila.resueltoEn
+                        ? t('kx.neg.solvedOn', { date: fechaCorta(fila.resueltoEn) })
+                        : t('kx.tag.solved')));
+                }
+                tr.appendChild(estado);
+
+                tr.addEventListener('click', () => verDetalle(fila, matriz.columnas));
+                cuerpo.appendChild(tr);
+            });
+
+            if (visibles.length === 0) {
+                const tr = el('tr');
+                const celda = el('td', 'kx-muted', t(vistaNeg.estado === 'activos'
+                    ? 'kx.neg.none' : 'kx.table.empty'));
+                celda.colSpan = 8;
+                tr.appendChild(celda);
+                cuerpo.appendChild(tr);
+            }
+
+            const cuenta = $('kx-neg-count');
+            if (cuenta) {
+                const activos = matriz.filas.filter(f => f.negHoy).length;
+                cuenta.textContent = t('kx.neg.count', { n: fmt(todas.length), activos: fmt(activos) });
+            }
+
+            const zona = $('kx-neg-pagination');
+            if (zona) {
+                zona.textContent = '';
+                if (paginas > 1) {
+                    const boton = (texto, destino, activo, desactivado) => {
+                        const b = el('button', 'kx-page' + (activo ? ' is-active' : ''), texto);
+                        b.type = 'button';
+                        b.disabled = !!desactivado;
+                        b.addEventListener('click', () => { vistaNeg.pagina = destino; render(); });
+                        return b;
+                    };
+                    zona.appendChild(boton('‹', vistaNeg.pagina - 1, false, vistaNeg.pagina === 1));
+                    const ini = Math.max(1, vistaNeg.pagina - 2);
+                    const fin = Math.min(paginas, ini + 4);
+                    for (let i = ini; i <= fin; i++) zona.appendChild(boton(String(i), i, i === vistaNeg.pagina));
+                    zona.appendChild(boton('›', vistaNeg.pagina + 1, false, vistaNeg.pagina === paginas));
+                }
+            }
         }
 
         /* ===================== Exportar ===================== */
@@ -1130,6 +1483,49 @@
             const enlace = document.createElement('a');
             enlace.href = URL.createObjectURL(blob);
             enlace.download = 'kardex-' + (matriz.columnas.length ? matriz.columnas[matriz.columnas.length - 1].fecha : hoyISO()) + '.csv';
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
+            URL.revokeObjectURL(enlace.href);
+        }
+
+        function exportarNegativosCSV() {
+            const matriz = construirMatriz(vista.medida);
+            const filas = filasNegativos(matriz);
+            const sep = InventorySystem.I18n.getLang() === 'en' ? ',' : ';';
+
+            const cabecera = [
+                t('kx.col.code'), t('kx.col.name'), t('kx.col.warehouse'), t('kx.col.pallet'),
+                t('kx.neg.since'), t('kx.neg.workdays'), t('kx.neg.now'),
+                t('kx.neg.solvedOnCol'), t('kx.col.state')
+            ];
+            const escapar = valor => {
+                const texto = String(valor === null || valor === undefined ? '' : valor);
+                return /["\n;,]/.test(texto) ? '"' + texto.replace(/"/g, '""') + '"' : texto;
+            };
+            const estadoDe = fila => {
+                if (fila.negHoy) {
+                    return fila.diasHabilesNeg > vistaNeg.umbral
+                        ? t('kx.neg.late', { n: vistaNeg.umbral })
+                        : t('kx.neg.inTime');
+                }
+                return t('kx.tag.solved');
+            };
+
+            const lineas = [cabecera.map(escapar).join(sep)];
+            filas.forEach(fila => {
+                lineas.push([
+                    fila.codigo, fila.nombre, fila.almacen, fila.pallet,
+                    fila.negDesde, fila.diasHabilesNeg, fila.actual,
+                    fila.resueltoEn, estadoDe(fila)
+                ].map(escapar).join(sep));
+            });
+
+            const blob = new Blob(['\ufeff' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const enlace = document.createElement('a');
+            enlace.href = URL.createObjectURL(blob);
+            enlace.download = 'negativos-' + (matriz.columnas.length
+                ? matriz.columnas[matriz.columnas.length - 1].fecha : hoyISO()) + '.csv';
             document.body.appendChild(enlace);
             enlace.click();
             document.body.removeChild(enlace);
@@ -1187,6 +1583,41 @@
             if (clave) clave.addEventListener('click', pedirClave);
             const exportar = $('kx-export');
             if (exportar) exportar.addEventListener('click', exportarCSV);
+
+            const negEstado = $('kx-neg-estado');
+            if (negEstado) negEstado.addEventListener('change', () => {
+                vistaNeg.estado = negEstado.value;
+                vistaNeg.pagina = 1;
+                render();
+            });
+            const negAlerta = $('kx-neg-alerta');
+            if (negAlerta) negAlerta.addEventListener('change', () => {
+                vistaNeg.soloAlerta = negAlerta.checked;
+                vistaNeg.pagina = 1;
+                render();
+            });
+            const negUmbral = $('kx-neg-umbral');
+            if (negUmbral) negUmbral.addEventListener('change', () => {
+                vistaNeg.umbral = parseInt(negUmbral.value, 10) || 2;
+                vistaNeg.pagina = 1;
+                render();
+            });
+            const negAlmacen = $('kx-neg-almacen');
+            if (negAlmacen) negAlmacen.addEventListener('change', () => {
+                vistaNeg.almacen = negAlmacen.value;
+                vistaNeg.pagina = 1;
+                render();
+            });
+            const negBuscar = $('kx-neg-buscar');
+            if (negBuscar) {
+                negBuscar.addEventListener('input', InventorySystem.Utils.debounce(() => {
+                    vistaNeg.busqueda = negBuscar.value;
+                    vistaNeg.pagina = 1;
+                    render();
+                }, 250));
+            }
+            const negExport = $('kx-neg-export');
+            if (negExport) negExport.addEventListener('click', exportarNegativosCSV);
 
             const medida = $('kx-medida');
             if (medida) medida.addEventListener('change', () => {
